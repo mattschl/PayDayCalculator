@@ -94,8 +94,7 @@ class SyncManager(
                 syncReport.append("No new backups found on Drive.\n")
             } else {
                 syncReport.append("Found ${driveFiles.size} backups to evaluate.\n")
-                for (pair in driveFiles) {
-                    val file = pair.first
+                for ((file) in driveFiles) {
                     usedBackupFiles.add(file.name)
                     onProgressUpdate("Syncing ${file.name}...")
                     try {
