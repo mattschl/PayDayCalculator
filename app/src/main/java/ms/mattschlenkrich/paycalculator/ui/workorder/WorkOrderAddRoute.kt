@@ -127,6 +127,7 @@ fun WorkOrderAddRoute(
                     df.getCurrentUTCTimeAsString()
                 )
                 workOrderViewModel.insertWorkOrder(newWo)
+                mainViewModel.setWorkOrder(newWo)
                 mainViewModel.setWorkOrderNumber(null)
                 navController.popBackStack()
             }

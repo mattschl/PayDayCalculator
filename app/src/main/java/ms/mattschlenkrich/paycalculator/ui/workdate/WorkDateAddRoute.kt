@@ -208,6 +208,10 @@ fun WorkDateAddRoute(
                 }
                 navController.navigate(Screen.WorkOrderHistoryAdd.route)
             }
+
+            Screen.WorkDateExtraAdd.createRoute(true) -> {
+                navController.navigate(Screen.WorkDateExtraAdd.createRoute(true))
+            }
         }
     }
 
@@ -313,61 +317,7 @@ fun WorkDateAddRoute(
                 if (!selectedExtras.contains(extra.workExtraTypeId)) {
                     selectedExtras.add(extra.workExtraTypeId)
                     coroutineScope.launch {
-                        val existing = usedWorkDatesList.find { it.wdDate == curDateString }
-                        val currentWorkDate = if (existing != null) {
-                            if (existing.wdIsDeleted) {
-                                val revived = existing.copy(
-                                    wdIsDeleted = false,
-                                    wdUpdateTime = df.getCurrentUTCTimeAsString()
-                                )
-                                payDayViewModel.updateWorkDate(revived)
-                                revived
-                            } else {
-                                existing
-                            }
-                        } else {
-                            val newWorkDate = WorkDates(
-                                nf.generateRandomIdAsLong(),
-                                payPeriod.payPeriodId,
-                                payPeriod.ppEmployerId,
-                                payPeriod.ppCutoffDate,
-                                curDateString,
-                                regHours.toDoubleOrNull() ?: 0.0,
-                                otHours.toDoubleOrNull() ?: 0.0,
-                                dblOtHours.toDoubleOrNull() ?: 0.0,
-                                statHours.toDoubleOrNull() ?: 0.0,
-                                note.ifBlank { null },
-                                false,
-                                df.getCurrentUTCTimeAsString()
-                            )
-                            payDayViewModel.insertWorkDate(newWorkDate)
-                            newWorkDate
-                        }
-                        mainViewModel.setWorkDateObject(currentWorkDate)
-
-                        val extraTypeAndDef = workExtraViewModel.getExtraTypeAndDefByTypeIdSync(
-                            extra.workExtraTypeId, payPeriod.ppCutoffDate
-                        )
-                        if (extraTypeAndDef != null) {
-                            payDayViewModel.insertWorkDateExtra(
-                                WorkDateExtras(
-                                    nf.generateRandomIdAsLong(),
-                                    currentWorkDate.workDateId,
-                                    extraTypeAndDef.extraType.workExtraTypeId,
-                                    extraTypeAndDef.extraType.wetName,
-                                    extraTypeAndDef.extraType.wetAppliesTo,
-                                    extraTypeAndDef.extraType.wetAttachTo,
-                                    extraTypeAndDef.definition.weValue,
-                                    extraTypeAndDef.definition.weIsFixed,
-                                    extraTypeAndDef.extraType.wetIsCredit,
-                                    false,
-                                    df.getCurrentUTCTimeAsString()
-                                )
-                            )
-                        }
-                        navController.navigate(Screen.WorkDateUpdate.route) {
-                            popUpTo(Screen.WorkDateAdd.route) { inclusive = true }
-                        }
+                        onSaveWorkDate(Screen.WorkDateUpdate.route)
                     }
                 }
             } else {
@@ -376,28 +326,7 @@ fun WorkDateAddRoute(
         },
         onAddExtraClick = {
             coroutineScope.launch {
-                var currentWorkDate = payDayViewModel.getWorkDateSync(
-                    payPeriod.ppEmployerId, curDateString, payPeriod.ppCutoffDate
-                )
-                if (currentWorkDate == null) {
-                    currentWorkDate = WorkDates(
-                        nf.generateRandomIdAsLong(),
-                        payPeriod.payPeriodId,
-                        payPeriod.ppEmployerId,
-                        payPeriod.ppCutoffDate,
-                        curDateString,
-                        regHours.toDoubleOrNull() ?: 0.0,
-                        otHours.toDoubleOrNull() ?: 0.0,
-                        dblOtHours.toDoubleOrNull() ?: 0.0,
-                        statHours.toDoubleOrNull() ?: 0.0,
-                        note.ifBlank { null },
-                        false,
-                        df.getCurrentUTCTimeAsString()
-                    )
-                    payDayViewModel.insertWorkDate(currentWorkDate)
-                }
-                mainViewModel.setWorkDateObject(currentWorkDate)
-                navController.navigate(Screen.WorkDateExtraAdd.createRoute(true))
+                onSaveWorkDate(Screen.WorkDateExtraAdd.createRoute(true))
             }
         }
     )
