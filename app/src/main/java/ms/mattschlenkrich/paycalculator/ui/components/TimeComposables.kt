@@ -1,6 +1,5 @@
 package ms.mattschlenkrich.paycalculator.ui.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +40,6 @@ fun TimeTypeRadioButton(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TimeWorkedItem(
     item: WorkOrderHistoryTimeWorkedCombined,

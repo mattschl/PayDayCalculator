@@ -1,7 +1,6 @@
 package ms.mattschlenkrich.paycalculator.ui.tax
 
 import android.widget.Toast
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -25,7 +24,6 @@ import ms.mattschlenkrich.paycalculator.ui.components.ConfirmationBottomSheet
 import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import ms.mattschlenkrich.paycalculator.ui.tax.composable.TaxTypeScreen
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaxTypeAddRoute(
     mainViewModel: MainViewModel,

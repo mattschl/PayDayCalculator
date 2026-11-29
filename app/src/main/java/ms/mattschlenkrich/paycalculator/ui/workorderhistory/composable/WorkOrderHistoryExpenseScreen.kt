@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +54,6 @@ import ms.mattschlenkrich.paycalculator.ui.components.SelectAllOutlinedTextField
 import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkOrderHistoryExpenseScreen(
     mainViewModel: MainViewModel,

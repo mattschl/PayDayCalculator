@@ -24,7 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,7 +55,6 @@ import ms.mattschlenkrich.paycalculator.ui.components.SCREEN_PADDING_HORIZONTAL
 import ms.mattschlenkrich.paycalculator.ui.components.SCREEN_PADDING_VERTICAL
 import ms.mattschlenkrich.paycalculator.ui.components.SimpleDropdownField
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmployerPayRatesScreen(
     employers: List<Employers>,
@@ -191,7 +189,6 @@ fun EmployerPayRatesScreen(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PayRateScreen(
     effectiveDate: String,

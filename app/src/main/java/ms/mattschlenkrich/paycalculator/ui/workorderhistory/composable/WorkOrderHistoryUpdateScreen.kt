@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +47,6 @@ import ms.mattschlenkrich.paycalculator.ui.components.SCREEN_PADDING_VERTICAL
 import ms.mattschlenkrich.paycalculator.ui.components.draggableFab
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkOrderHistoryUpdateScreen(
     workDateDisplay: String,

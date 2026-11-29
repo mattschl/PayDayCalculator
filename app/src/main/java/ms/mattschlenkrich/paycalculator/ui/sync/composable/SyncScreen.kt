@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +34,6 @@ import ms.mattschlenkrich.paycalculator.ui.sync.ConflictDialog
 import ms.mattschlenkrich.paycalculator.ui.sync.DriveFileMeta
 import ms.mattschlenkrich.paycalculator.ui.sync.SyncViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SyncScreen(
     viewModel: SyncViewModel,
@@ -48,7 +46,6 @@ fun SyncScreen(
     onRepairLocal: () -> Unit,
     onManualUpload: () -> Unit,
     onDeleteBackup: (DriveFileMeta) -> Unit,
-    onPurgeOrphanPictures: () -> Unit = {},
     onClearBackups: () -> Unit,
 ) {
     var showRestoreConfirm by remember { mutableStateOf<String?>(null) }

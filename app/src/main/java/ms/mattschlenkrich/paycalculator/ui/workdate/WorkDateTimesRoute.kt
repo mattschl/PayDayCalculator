@@ -328,7 +328,7 @@ fun WorkDateTimesRoute(
         },
         onEndTimeClick = {
             df.showTimePicker(context, endTime) { newEnd ->
-                var roundedEnd = df.roundCalendarTimeUpTo15Minutes(newEnd)
+                val roundedEnd = df.roundCalendarTimeUpTo15Minutes(newEnd)
                 if (roundedEnd.before(startTime)) {
                     roundedEnd.add(Calendar.DAY_OF_YEAR, 1)
                 } else if (roundedEnd.timeInMillis - startTime.timeInMillis > 24 * 60 * 60 * 1000) {

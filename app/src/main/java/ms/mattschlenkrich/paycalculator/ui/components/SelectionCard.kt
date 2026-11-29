@@ -1,7 +1,6 @@
 package ms.mattschlenkrich.paycalculator.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.data.entity.Employers
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SelectionCard(
     modifier: Modifier = Modifier,

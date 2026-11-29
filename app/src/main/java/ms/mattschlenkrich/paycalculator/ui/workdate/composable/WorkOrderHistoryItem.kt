@@ -1,6 +1,5 @@
 package ms.mattschlenkrich.paycalculator.ui.workdate.composable
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
 import ms.mattschlenkrich.paycalculator.data.model.WorkOrderHistoryWithDates
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WorkOrderHistoryItem(
     history: WorkOrderHistoryWithDates,

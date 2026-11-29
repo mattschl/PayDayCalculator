@@ -1,6 +1,5 @@
 package ms.mattschlenkrich.paycalculator.ui.workdate
 
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +29,6 @@ import ms.mattschlenkrich.paycalculator.ui.workdate.composable.WorkDateAddScreen
 import java.time.LocalDate
 import kotlin.math.round
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkDateAddRoute(
     mainViewModel: MainViewModel,
@@ -64,20 +62,27 @@ fun WorkDateAddRoute(
     val pendingTransfer = mainViewModel.transferNumState.value
     LaunchedEffect(pendingTransfer) {
         if (pendingTransfer != null) {
-            val transferNum = pendingTransfer
             when (activeHoursField) {
-                "reg" -> regHours = nf.displayNumberFromDouble(transferNum)
-                "ot" -> otHours = nf.displayNumberFromDouble(transferNum)
-                "dbl" -> dblOtHours = nf.displayNumberFromDouble(transferNum)
-                "stat" -> statHours = nf.displayNumberFromDouble(transferNum)
+                "reg" -> regHours = nf.displayNumberFromDouble(pendingTransfer)
+                "ot" -> otHours = nf.displayNumberFromDouble(pendingTransfer)
+                "dbl" -> dblOtHours = nf.displayNumberFromDouble(pendingTransfer)
+                "stat" -> statHours = nf.displayNumberFromDouble(pendingTransfer)
             }
             mainViewModel.clearTransferNum()
             activeHoursField = null
         }
     }
 
+    val targetCutoff = remember(employer, curDateString, payPeriod.ppCutoffDate) {
+        if (employer != null && curDateString.isNotEmpty()) {
+            projections.getCutOffForDate(employer, curDateString).ifEmpty { payPeriod.ppCutoffDate }
+        } else {
+            payPeriod.ppCutoffDate
+        }
+    }
+
     val usedWorkDatesList by payDayViewModel.getWorkDateListUsed(
-        payPeriod.ppEmployerId, payPeriod.ppCutoffDate
+        payPeriod.ppEmployerId, targetCutoff
     ).observeAsState(emptyList())
 
     val extras by workExtraViewModel.getExtraTypesByDaily(payPeriod.ppEmployerId)
@@ -108,13 +113,6 @@ fun WorkDateAddRoute(
     }
 
     val onSaveWorkDate: suspend (String) -> Unit = { fragmentToGoTo: String ->
-        val targetCutoff = if (employer != null && curDateString.isNotEmpty()) {
-            val projected = projections.getCutOffForDate(employer, curDateString)
-            if (projected.isNotEmpty()) projected else payPeriod.ppCutoffDate
-        } else {
-            payPeriod.ppCutoffDate
-        }
-
         val targetPayPeriod = payDayViewModel.findOrCreatePayPeriod(
             targetCutoff,
             payPeriod.ppEmployerId,
@@ -162,7 +160,7 @@ fun WorkDateAddRoute(
         // Save selected extras
         selectedExtras.forEach { typeId ->
             val extraTypeAndDef = workExtraViewModel.getExtraTypeAndDefByTypeIdSync(
-                typeId, payPeriod.ppCutoffDate
+                typeId, targetCutoff
             )
             extraTypeAndDef?.let { nonNullDef ->
                 payDayViewModel.insertWorkDateExtra(

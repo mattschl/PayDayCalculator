@@ -92,7 +92,7 @@ enum class PayDayFrequencies(val value: Int, val frequency: String) {
 
     companion object {
         fun findByString(value: String): PayDayFrequencies {
-            return entries.find { it.name == value || it.frequency == value }
+            return entries.find { (it.name == value) || (it.frequency == value) }
                 ?: BI_WEEKLY
         }
     }

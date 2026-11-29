@@ -29,7 +29,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,7 +64,6 @@ enum class FileFilterCategory {
     ALL, PHOTOS, BACKUPS, ORPHANS
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DriveCleanupScreen(
     viewModel: SyncViewModel,

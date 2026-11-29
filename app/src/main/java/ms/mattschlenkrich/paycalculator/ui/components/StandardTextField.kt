@@ -1,13 +1,19 @@
+@file:Suppress("DEPRECATION")
+
 package ms.mattschlenkrich.paycalculator.ui.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 
 @Composable
@@ -35,6 +41,21 @@ object StandardTextFieldDefaults {
     )
 }
 
+/**
+ * Converts an [OutputTransformation] to a [VisualTransformation] for compatibility with
+ * decoration box APIs that expect a [VisualTransformation].
+ */
+@Suppress("DEPRECATION")
+fun OutputTransformation.asVisualTransformation(): VisualTransformation {
+    return VisualTransformation { text ->
+        TransformedText(
+            text = AnnotatedString(text.text),
+            offsetMapping = OffsetMapping.Identity
+        )
+    }
+}
+
+@Suppress("DEPRECATION")
 @Composable
 fun StandardDecorationBox(
     value: String,
@@ -48,7 +69,9 @@ fun StandardDecorationBox(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
+    outputTransformation: OutputTransformation? = null,
+    visualTransformation: VisualTransformation = outputTransformation?.asVisualTransformation()
+        ?: VisualTransformation.None,
     contentPadding: PaddingValues = StandardTextFieldDefaults.contentPadding(),
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors()
 ) {
