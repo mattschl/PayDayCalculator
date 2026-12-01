@@ -21,6 +21,7 @@ fun MaterialMergeScreen(
     onMergeAction: (Int) -> Unit,
     onDoneClick: () -> Unit,
     onListItemSelected: (Material) -> Unit,
+    onAddNewItemClick: (() -> Unit)? = null,
     minColumnWidth: Int = DEFAULT_MIN_COLUMN_WIDTH
 ) {
     GenericMergeScreen(
@@ -42,6 +43,7 @@ fun MaterialMergeScreen(
         masterTitleRes = R.string.master_material,
         parentLabelRes = R.string.parent_material,
         childLabelRes = R.string.child_material,
+        onAddNewItemClick = onAddNewItemClick,
         minColumnWidth = minColumnWidth
     )
 }

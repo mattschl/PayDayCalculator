@@ -31,6 +31,7 @@ import ms.mattschlenkrich.paycalculator.ui.extras.WorkExtraTypeRoute
 import ms.mattschlenkrich.paycalculator.ui.jobspec.JobSpecMergeRoute
 import ms.mattschlenkrich.paycalculator.ui.jobspec.JobSpecUpdateRoute
 import ms.mattschlenkrich.paycalculator.ui.jobspec.JobSpecViewRoute
+import ms.mattschlenkrich.paycalculator.ui.material.MaterialAddRoute
 import ms.mattschlenkrich.paycalculator.ui.material.MaterialMergeRoute
 import ms.mattschlenkrich.paycalculator.ui.material.MaterialUpdateRoute
 import ms.mattschlenkrich.paycalculator.ui.material.MaterialViewRoute
@@ -372,6 +373,13 @@ fun AppNavHost(
         }
         composable(Screen.MaterialUpdate.route) {
             MaterialUpdateRoute(
+                mainViewModel,
+                materialViewModel,
+                navController
+            )
+        }
+        composable(Screen.MaterialAdd.route) {
+            MaterialAddRoute(
                 mainViewModel,
                 materialViewModel,
                 navController

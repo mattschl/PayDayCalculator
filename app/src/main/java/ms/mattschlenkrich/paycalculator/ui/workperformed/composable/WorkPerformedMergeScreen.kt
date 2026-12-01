@@ -21,6 +21,7 @@ fun WorkPerformedMergeScreen(
     onMergeAction: (Int) -> Unit,
     onDoneClick: () -> Unit,
     onListItemSelected: (WorkPerformed) -> Unit,
+    onAddNewItemClick: (() -> Unit)? = null,
     minColumnWidth: Int = DEFAULT_MIN_COLUMN_WIDTH
 ) {
     GenericMergeScreen(
@@ -42,6 +43,7 @@ fun WorkPerformedMergeScreen(
         masterTitleRes = R.string.master_work_performed_description,
         parentLabelRes = R.string.parent_work_performed,
         childLabelRes = R.string.child_work_performed,
+        onAddNewItemClick = onAddNewItemClick,
         minColumnWidth = minColumnWidth
     )
 }

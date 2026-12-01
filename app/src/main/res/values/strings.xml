@@ -387,4 +387,8 @@
     <string name="action_keep_drive">Keep Drive</string>
     <string name="label_last_sync_on_this_device">Last sync on this device: %1$s</string>
     <string name="never">Never</string>
+    <string name="confirm_add_work_performed">Confirm Create &amp; Add Work Performed</string>
+    <string name="confirm_add_material">Confirm Create &amp; Add Material</string>
+    <string name="confirm_create_new_work_performed">\"%1$s\" does not exist in your database. Would you like to create this new Work Performed item in your database and add it?</string>
+    <string name="confirm_create_new_material">\"%1$s\" does not exist in your database. Would you like to create this new Material item in your database and add it?</string>
 </resources>

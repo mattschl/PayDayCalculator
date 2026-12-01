@@ -30,6 +30,7 @@ import ms.mattschlenkrich.paycalculator.data.viewmodel.MainViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MaterialViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.WorkOrderViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.WorkPerformedViewModel
+import ms.mattschlenkrich.paycalculator.ui.components.ConfirmationBottomSheet
 import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import ms.mattschlenkrich.paycalculator.ui.settings.SettingsViewModel
 import ms.mattschlenkrich.paycalculator.ui.workorderhistory.composable.WorkOrderHistoryUpdateScreen
@@ -163,6 +164,48 @@ fun WorkOrderHistoryUpdateRoute(
     val isWorkOrderValid = workOrderList.any { it.woNumber == workOrderNumber }
 
     var isSaving by rememberSaveable { mutableStateOf(value = false) }
+    var confirmAddWpName by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmAddMaterialPair by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+
+    val performAddWp: suspend (String) -> Unit = { wpName ->
+        val wp = workPerformedViewModel.getOrCreateWorkPerformed(wpName)
+        val a = areaViewModel.getOrCreateArea(area)
+        if (wp != null) {
+            workPerformedViewModel.insertWorkOrderHistoryWorkPerformed(
+                WorkOrderHistoryWorkPerformed(
+                    nf.generateRandomIdAsLong(),
+                    history.woHistoryId,
+                    wp.workPerformedId,
+                    a?.areaId,
+                    workPerformedNote,
+                    workPerformedActualList.size + 1,
+                    wowpIsDeleted = false,
+                    df.getCurrentUTCTimeAsString()
+                )
+            )
+            workPerformed = ""
+            workPerformedNote = ""
+        }
+    }
+
+    val performAddMaterial: suspend (String, String) -> Unit = { matName, qtyStr ->
+        val m = materialViewModel.getOrCreateMaterial(matName)
+        if (m != null) {
+            materialViewModel.insertWorkOrderHistoryMaterial(
+                WorkOrderHistoryMaterial(
+                    nf.generateRandomIdAsLong(),
+                    history.woHistoryId,
+                    m.materialId,
+                    qtyStr.toDoubleOrNull() ?: 1.0,
+                    materialActualList.size + 1,
+                    wohmIsDeleted = false,
+                    df.getCurrentUTCTimeAsString()
+                )
+            )
+            materialQty = ""
+            materialName = ""
+        }
+    }
 
     val onRefreshHours = {
         val workedHours = timeWorkedList.filter {
@@ -265,25 +308,14 @@ fun WorkOrderHistoryUpdateRoute(
         workPerformedNote = workPerformedNote,
         onWorkPerformedNoteChange = { workPerformedNote = it },
         onAddWorkPerformed = {
-            coroutineScope.launch {
-                val wp = workPerformedViewModel.getOrCreateWorkPerformed(workPerformed)
-                val a = areaViewModel.getOrCreateArea(area)
-                if (wp != null) {
-                    workPerformedViewModel.insertWorkOrderHistoryWorkPerformed(
-                        WorkOrderHistoryWorkPerformed(
-                            nf.generateRandomIdAsLong(),
-                            history.woHistoryId,
-                            wp.workPerformedId,
-                            a?.areaId,
-                            workPerformedNote,
-                            workPerformedActualList.size + 1,
-                            wowpIsDeleted = false,
-                            df.getCurrentUTCTimeAsString()
-                        )
-                    )
-                    workPerformed = ""
-                    // area = "" // Do not reset the area as per user request
-                    workPerformedNote = ""
+            val trimmedWp = workPerformed.trim()
+            if (trimmedWp.isNotBlank()) {
+                val exists =
+                    workPerformedList.any { it.wpDescription.equals(trimmedWp, ignoreCase = true) }
+                if (exists) {
+                    coroutineScope.launch { performAddWp(trimmedWp) }
+                } else {
+                    confirmAddWpName = trimmedWp
                 }
             }
         },
@@ -307,22 +339,13 @@ fun WorkOrderHistoryUpdateRoute(
             materialName = m.mName
         },
         onAddMaterial = {
-            coroutineScope.launch {
-                val m = materialViewModel.getOrCreateMaterial(materialName)
-                if (m != null) {
-                    materialViewModel.insertWorkOrderHistoryMaterial(
-                        WorkOrderHistoryMaterial(
-                            nf.generateRandomIdAsLong(),
-                            history.woHistoryId,
-                            m.materialId,
-                            materialQty.toDoubleOrNull() ?: 1.0,
-                            materialActualList.size + 1,
-                            wohmIsDeleted = false,
-                            df.getCurrentUTCTimeAsString()
-                        )
-                    )
-                    materialQty = ""
-                    materialName = ""
+            val trimmedMat = materialName.trim()
+            if (trimmedMat.isNotBlank()) {
+                val exists = materialList.any { it.mName.equals(trimmedMat, ignoreCase = true) }
+                if (exists) {
+                    coroutineScope.launch { performAddMaterial(trimmedMat, materialQty) }
+                } else {
+                    confirmAddMaterialPair = Pair(trimmedMat, materialQty)
                 }
             }
         },
@@ -532,5 +555,39 @@ fun WorkOrderHistoryUpdateRoute(
         },
         isSaving = isSaving,
         minColumnWidth = minColumnWidth
+    )
+
+    ConfirmationBottomSheet(
+        showDialog = confirmAddWpName != null,
+        onDismissRequest = { confirmAddWpName = null },
+        title = stringResource(R.string.confirm_add_work_performed),
+        message = stringResource(
+            R.string.confirm_create_new_work_performed,
+            confirmAddWpName ?: ""
+        ),
+        confirmButtonText = stringResource(R.string.label_add),
+        dismissButtonText = stringResource(R.string.cancel),
+        onConfirm = {
+            confirmAddWpName?.let { wpName ->
+                coroutineScope.launch { performAddWp(wpName) }
+            }
+        }
+    )
+
+    ConfirmationBottomSheet(
+        showDialog = confirmAddMaterialPair != null,
+        onDismissRequest = { confirmAddMaterialPair = null },
+        title = stringResource(R.string.confirm_add_material),
+        message = stringResource(
+            R.string.confirm_create_new_material,
+            confirmAddMaterialPair?.first ?: ""
+        ),
+        confirmButtonText = stringResource(R.string.label_add),
+        dismissButtonText = stringResource(R.string.cancel),
+        onConfirm = {
+            confirmAddMaterialPair?.let { (matName, qtyStr) ->
+                coroutineScope.launch { performAddMaterial(matName, qtyStr) }
+            }
+        }
     )
 }

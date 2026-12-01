@@ -19,6 +19,7 @@ import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialMerged
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MainViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MaterialViewModel
+import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import ms.mattschlenkrich.paycalculator.ui.material.composable.MaterialMergeScreen
 import ms.mattschlenkrich.paycalculator.ui.settings.SettingsViewModel
 
@@ -133,6 +134,9 @@ fun MaterialMergeRoute(
                 selectedChild = it
                 childDescription = it.mName
             }
+        },
+        onAddNewItemClick = {
+            navController.navigate(Screen.MaterialAdd.route)
         },
         minColumnWidth = minColumnWidth
     )

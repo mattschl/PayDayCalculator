@@ -97,6 +97,9 @@ sealed class Screen(
     object MaterialUpdate :
         Screen("materialUpdate", R.string.update_material_description, R.drawable.ic_time_sheet)
 
+    object MaterialAdd :
+        Screen("materialAdd", R.string.add_material, R.drawable.ic_time_sheet)
+
     object MaterialMerge :
         Screen("materialMerge", R.string.marge_material, R.drawable.ic_time_sheet)
 

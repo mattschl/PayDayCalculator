@@ -62,9 +62,10 @@ fun MaterialUpdateScreen(
     onCostCalcClick: () -> Unit,
     onPriceCalcClick: () -> Unit,
     onUpdateClick: () -> Unit,
-    onMergeClick: () -> Unit,
+    onMergeClick: (() -> Unit)? = null,
     onCancelClick: () -> Unit,
     title: String,
+    updateButtonText: String = stringResource(R.string.update),
     pictures: List<PictureItem> = emptyList(),
     costHistoryList: List<MaterialCostHistory> = emptyList(),
     onAddCostHistoryClick: () -> Unit = {},
@@ -282,17 +283,19 @@ fun MaterialUpdateScreen(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Text(stringResource(R.string.update))
+                    Text(updateButtonText)
                 }
 
-                Button(
-                    onClick = onMergeClick,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary
-                    )
-                ) {
-                    Text(stringResource(R.string.merge))
+                if (onMergeClick != null) {
+                    Button(
+                        onClick = onMergeClick,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary
+                        )
+                    ) {
+                        Text(stringResource(R.string.merge))
+                    }
                 }
 
                 Button(

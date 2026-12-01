@@ -4,10 +4,10 @@
     <selectionStates>
       <SelectionState runConfigName="app">
         <option name="selectionMode" value="DIALOG" />
-        <DropdownSelection timestamp="2026-11-21T16:33:43.998843827Z">
+        <DropdownSelection timestamp="2026-11-30T01:43:29.312131783Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Wireless" identifier="serviceName=adb-BI222Q215012805-luAt3A" />
+              <DeviceId pluginId="Wireless" identifier="serviceName=adb-K80YCU15B25906564-mvdAKW" />
             </handle>
           </Target>
         </DropdownSelection>
@@ -15,17 +15,12 @@
           <targets>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="PhysicalDevice" identifier="serial=BI222Q215012805" />
+                <DeviceId pluginId="LocalEmulator" identifier="path=/home/matt/.android/avd/k80_row.avd" />
               </handle>
             </Target>
             <Target type="DEFAULT_BOOT">
               <handle>
                 <DeviceId pluginId="LocalEmulator" identifier="path=/home/matt/.android/avd/Medium_Phone.avd" />
-              </handle>
-            </Target>
-            <Target type="DEFAULT_BOOT">
-              <handle>
-                <DeviceId pluginId="LocalEmulator" identifier="path=/home/matt/.android/avd/k80_row.avd" />
               </handle>
             </Target>
           </targets>

@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,6 +65,7 @@ fun <T, C> GenericMergeScreen(
     masterTitleRes: Int,
     parentLabelRes: Int,
     childLabelRes: Int,
+    onAddNewItemClick: (() -> Unit)? = null,
     minColumnWidth: Int = LocalMinColumnWidth.current
 ) {
     val columns = calculateGridColumns(minColumnWidth)
@@ -140,13 +142,26 @@ fun <T, C> GenericMergeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(ELEMENT_SPACING)
                 ) {
-                    Text(
-                        text = stringResource(masterTitleRes),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontStyle = FontStyle.Italic
-                        ),
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(masterTitleRes),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontStyle = FontStyle.Italic
+                            )
+                        )
+                        if (onAddNewItemClick != null) {
+                            IconButton(onClick = onAddNewItemClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = stringResource(R.string.label_add)
+                                )
+                            }
+                        }
+                    }
 
                     AutoCompleteTextField(
                         value = parentName,
