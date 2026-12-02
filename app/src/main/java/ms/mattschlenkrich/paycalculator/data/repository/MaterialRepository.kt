@@ -25,6 +25,9 @@ class MaterialRepository(private val db: PayDatabase) {
     fun getMaterialAndChildList(materialId: Long) =
         db.getMaterialDao().getMaterialAndChildList(materialId)
 
+    fun getAllChildMaterialIds() = db.getMaterialDao().getAllChildMaterialIds()
+    fun getAllMasterMaterialIds() = db.getMaterialDao().getAllMasterMaterialIds()
+
     fun searchMaterials(query: String) = db.getMaterialDao().searchMaterials(query)
     fun getMaterial(materialId: Long) = db.getMaterialDao().getMaterial(materialId)
     suspend fun getMaterialSync(materialId: Long) = db.getMaterialDao().getMaterialSync(materialId)

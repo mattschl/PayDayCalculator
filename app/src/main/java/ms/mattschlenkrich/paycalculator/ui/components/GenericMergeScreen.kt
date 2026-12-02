@@ -48,6 +48,8 @@ import ms.mattschlenkrich.paycalculator.ui.calculator.composable.calculateGridCo
 @Composable
 fun <T, C> GenericMergeScreen(
     itemList: List<T>,
+    parentSuggestions: List<T> = itemList,
+    childSuggestions: List<T> = itemList,
     parentName: String,
     onParentNameChange: (String) -> Unit,
     onParentSelected: (T) -> Unit,
@@ -167,7 +169,7 @@ fun <T, C> GenericMergeScreen(
                         value = parentName,
                         onValueChange = onParentNameChange,
                         label = stringResource(parentLabelRes),
-                        suggestions = itemList,
+                        suggestions = parentSuggestions,
                         itemToString = itemToName,
                         onItemSelected = onParentSelected,
                         modifier = Modifier.fillMaxWidth()
@@ -249,7 +251,7 @@ fun <T, C> GenericMergeScreen(
                         value = childName,
                         onValueChange = onChildNameChange,
                         label = stringResource(childLabelRes),
-                        suggestions = itemList,
+                        suggestions = childSuggestions,
                         itemToString = itemToName,
                         onItemSelected = onChildSelected,
                         modifier = Modifier.fillMaxWidth()

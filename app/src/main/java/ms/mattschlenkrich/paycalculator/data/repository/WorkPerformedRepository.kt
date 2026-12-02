@@ -30,6 +30,9 @@ class WorkPerformedRepository(private val db: PayDatabase) {
     fun getWorkPerformedAndChildList(workPerformedId: Long) =
         db.getWorkPerformedDao().getWorkPerformedAndChildList(workPerformedId)
 
+    fun getAllChildWorkPerformedIds() = db.getWorkPerformedDao().getAllChildWorkPerformedIds()
+    fun getAllMasterWorkPerformedIds() = db.getWorkPerformedDao().getAllMasterWorkPerformedIds()
+
     suspend fun insertWorkPerformedMerged(workPerformedMerged: WorkPerformedMerged) =
         db.getWorkPerformedDao().insertWorkPerformedMerged(workPerformedMerged)
 

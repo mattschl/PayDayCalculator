@@ -27,6 +27,9 @@ class WorkPerformedViewModel(
     fun getWorkPerformedAndChildList(workPerformedId: Long) =
         workPerformedRepository.getWorkPerformedAndChildList(workPerformedId)
 
+    fun getAllChildWorkPerformedIds() = workPerformedRepository.getAllChildWorkPerformedIds()
+    fun getAllMasterWorkPerformedIds() = workPerformedRepository.getAllMasterWorkPerformedIds()
+
     suspend fun insertWorkPerformedMerged(workPerformedMerged: WorkPerformedMerged) =
         workPerformedRepository.insertWorkPerformedMerged(workPerformedMerged)
 

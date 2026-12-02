@@ -10,6 +10,8 @@ import ms.mattschlenkrich.paycalculator.ui.components.GenericMergeScreen
 @Composable
 fun JobSpecMergeScreen(
     jobSpecList: List<JobSpec>,
+    parentSuggestions: List<JobSpec> = jobSpecList,
+    childSuggestions: List<JobSpec> = jobSpecList,
     parentName: String,
     onParentNameChange: (String) -> Unit,
     onParentSelected: (JobSpec) -> Unit,
@@ -25,6 +27,8 @@ fun JobSpecMergeScreen(
 ) {
     GenericMergeScreen(
         itemList = jobSpecList,
+        parentSuggestions = parentSuggestions,
+        childSuggestions = childSuggestions,
         parentName = parentName,
         onParentNameChange = onParentNameChange,
         onParentSelected = onParentSelected,

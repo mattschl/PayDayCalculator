@@ -17,6 +17,9 @@ class JobSpecViewModel(
     fun getJobSpecAndChildList(jobSpecId: Long) =
         jobSpecRepository.getJobSpecAndChildList(jobSpecId)
 
+    fun getAllChildJobSpecIds() = jobSpecRepository.getAllChildJobSpecIds()
+    fun getAllMasterJobSpecIds() = jobSpecRepository.getAllMasterJobSpecIds()
+
     suspend fun insertJobSpecMerged(jobSpecMerged: JobSpecMerged) =
         jobSpecRepository.insertJobSpecMerged(jobSpecMerged)
 

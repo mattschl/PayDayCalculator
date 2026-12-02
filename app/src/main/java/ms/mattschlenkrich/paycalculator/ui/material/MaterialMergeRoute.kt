@@ -1,5 +1,6 @@
 package ms.mattschlenkrich.paycalculator.ui.material
 
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,9 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.common.DEFAULT_MIN_COLUMN_WIDTH
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
@@ -33,6 +36,7 @@ fun MaterialMergeRoute(
     val df = remember { DateFunctions() }
     val nf = remember { NumberFunctions() }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val settings by settingsViewModel.settings.observeAsState()
     val minColumnWidth = settings?.minColumnWidth ?: DEFAULT_MIN_COLUMN_WIDTH
@@ -51,10 +55,29 @@ fun MaterialMergeRoute(
         }
     }
 
+    val activeMaterialId = materialId
     val materialList by materialViewModel.getMaterialsList().observeAsState(emptyList())
-    val parentMaterial by materialViewModel.getMaterial(materialId).observeAsState()
-    val childList by materialViewModel.getMaterialAndChildList(materialId)
+    val parentMaterial by materialViewModel.getMaterial(activeMaterialId).observeAsState()
+    val childList by materialViewModel.getMaterialAndChildList(activeMaterialId)
         .observeAsState(emptyList())
+    val allChildIds by materialViewModel.getAllChildMaterialIds().observeAsState(emptyList())
+    val allMasterIds by materialViewModel.getAllMasterMaterialIds().observeAsState(emptyList())
+
+    val parentSuggestions = remember(materialList, allChildIds) {
+        materialList.filter { it.materialId !in allChildIds }
+    }
+
+    val currentChildIdSet = remember(childList) {
+        childList.map { it.materialChild.materialId }.toSet()
+    }
+
+    val childSuggestions =
+        remember(materialList, allMasterIds, allChildIds, activeMaterialId, currentChildIdSet) {
+            materialList.filter { item ->
+                val id = item.materialId
+                id != activeMaterialId && id !in allMasterIds && id !in allChildIds && id !in currentChildIdSet
+            }
+        }
 
     var parentDescription by rememberSaveable { mutableStateOf("") }
     var childDescription by rememberSaveable { mutableStateOf("") }
@@ -72,11 +95,18 @@ fun MaterialMergeRoute(
 
     MaterialMergeScreen(
         materialList = materialList,
+        parentSuggestions = parentSuggestions,
+        childSuggestions = childSuggestions,
         parentDescription = parentDescription,
         onParentDescriptionChange = { parentDescription = it },
         onParentSelected = {
-            mainViewModel.setMaterialId(it.materialId)
-            parentDescription = it.mName
+            if (it.materialId in allChildIds) {
+                Toast.makeText(context, R.string.err_child_cannot_be_master, Toast.LENGTH_LONG)
+                    .show()
+            } else {
+                mainViewModel.setMaterialId(it.materialId)
+                parentDescription = it.mName
+            }
         },
         childList = childList,
         onRemoveChild = { child ->
@@ -90,18 +120,47 @@ fun MaterialMergeRoute(
         childDescription = childDescription,
         onChildDescriptionChange = { childDescription = it },
         onChildSelected = {
-            selectedChild = it
-            childDescription = it.mName
+            val id = it.materialId
+            if (id == activeMaterialId) {
+                Toast.makeText(context, R.string.err_cannot_merge_self, Toast.LENGTH_LONG).show()
+            } else if (id in allMasterIds) {
+                Toast.makeText(context, R.string.err_master_cannot_be_child, Toast.LENGTH_LONG)
+                    .show()
+            } else if (id in allChildIds || id in currentChildIdSet) {
+                Toast.makeText(context, R.string.err_already_merged, Toast.LENGTH_LONG).show()
+            } else {
+                selectedChild = it
+                childDescription = it.mName
+            }
         },
         onMergeAction = { action ->
             val childId = selectedChild?.materialId
-            if (childId != null && childId != materialId) {
+            if (childId != null) {
+                if (childId == activeMaterialId) {
+                    Toast.makeText(context, R.string.err_cannot_merge_self, Toast.LENGTH_LONG)
+                        .show()
+                    return@MaterialMergeScreen
+                }
+                if (activeMaterialId in allChildIds) {
+                    Toast.makeText(context, R.string.err_child_cannot_be_master, Toast.LENGTH_LONG)
+                        .show()
+                    return@MaterialMergeScreen
+                }
+                if (childId in allMasterIds) {
+                    Toast.makeText(context, R.string.err_master_cannot_be_child, Toast.LENGTH_LONG)
+                        .show()
+                    return@MaterialMergeScreen
+                }
+                if (childId in currentChildIdSet) {
+                    Toast.makeText(context, R.string.err_already_merged, Toast.LENGTH_LONG).show()
+                    return@MaterialMergeScreen
+                }
                 coroutineScope.launch {
                     if (action == 1) { // Keep
                         materialViewModel.insertMaterialMerged(
                             MaterialMerged(
                                 nf.generateRandomIdAsLong(),
-                                materialId,
+                                activeMaterialId,
                                 childId,
                                 false,
                                 df.getCurrentUTCTimeAsString()
@@ -110,7 +169,7 @@ fun MaterialMergeRoute(
                     } else if (action == 2) { // Replace and delete
                         materialViewModel.updateMaterialMerged(
                             childId,
-                            materialId,
+                            activeMaterialId,
                             df.getCurrentUTCTimeAsString()
                         )
                         materialViewModel.deleteMaterial(
@@ -128,11 +187,27 @@ fun MaterialMergeRoute(
         },
         onListItemSelected = {
             if (mainViewModel.getMaterialIsParent()) {
-                mainViewModel.setMaterialId(it.materialId)
-                parentDescription = it.mName
+                if (it.materialId in allChildIds) {
+                    Toast.makeText(context, R.string.err_child_cannot_be_master, Toast.LENGTH_LONG)
+                        .show()
+                } else {
+                    mainViewModel.setMaterialId(it.materialId)
+                    parentDescription = it.mName
+                }
             } else {
-                selectedChild = it
-                childDescription = it.mName
+                val id = it.materialId
+                if (id == activeMaterialId) {
+                    Toast.makeText(context, R.string.err_cannot_merge_self, Toast.LENGTH_LONG)
+                        .show()
+                } else if (id in allMasterIds) {
+                    Toast.makeText(context, R.string.err_master_cannot_be_child, Toast.LENGTH_LONG)
+                        .show()
+                } else if (id in allChildIds || id in currentChildIdSet) {
+                    Toast.makeText(context, R.string.err_already_merged, Toast.LENGTH_LONG).show()
+                } else {
+                    selectedChild = it
+                    childDescription = it.mName
+                }
             }
         },
         onAddNewItemClick = {

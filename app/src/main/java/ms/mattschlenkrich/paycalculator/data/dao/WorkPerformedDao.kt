@@ -33,6 +33,12 @@ interface WorkPerformedDao {
     @Query("SELECT * FROM workPerformedMerged WHERE wpmMasterId = :workPerformedId AND wpmIsDeleted = 0")
     fun getWorkPerformedAndChildList(workPerformedId: Long): LiveData<List<WorkPerformedAndChild>>
 
+    @Query("SELECT DISTINCT wpmChildId FROM workPerformedMerged WHERE wpmIsDeleted = 0")
+    fun getAllChildWorkPerformedIds(): LiveData<List<Long>>
+
+    @Query("SELECT DISTINCT wpmMasterId FROM workPerformedMerged WHERE wpmIsDeleted = 0")
+    fun getAllMasterWorkPerformedIds(): LiveData<List<Long>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertWorkPerformedMerged(workPerformedMerged: WorkPerformedMerged)
 

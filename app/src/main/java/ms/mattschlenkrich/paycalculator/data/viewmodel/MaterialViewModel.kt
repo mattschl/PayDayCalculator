@@ -20,6 +20,9 @@ class MaterialViewModel(
     fun getMaterialAndChildList(materialId: Long) =
         materialRepository.getMaterialAndChildList(materialId)
 
+    fun getAllChildMaterialIds() = materialRepository.getAllChildMaterialIds()
+    fun getAllMasterMaterialIds() = materialRepository.getAllMasterMaterialIds()
+
     fun searchMaterials(query: String) = materialRepository.searchMaterials(query)
     fun getMaterial(materialId: Long) = materialRepository.getMaterial(materialId)
     suspend fun getMaterialSync(materialId: Long) = materialRepository.getMaterialSync(materialId)

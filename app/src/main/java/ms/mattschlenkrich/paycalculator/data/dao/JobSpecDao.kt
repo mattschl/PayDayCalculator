@@ -24,6 +24,12 @@ interface JobSpecDao {
     @Query("SELECT * FROM jobSpecMerged WHERE jsmMasterId = :jobSpecId AND jsmIsDeleted = 0")
     fun getJobSpecAndChildList(jobSpecId: Long): LiveData<List<JobSpecAndChild>>
 
+    @Query("SELECT DISTINCT jsmChildId FROM jobSpecMerged WHERE jsmIsDeleted = 0")
+    fun getAllChildJobSpecIds(): LiveData<List<Long>>
+
+    @Query("SELECT DISTINCT jsmMasterId FROM jobSpecMerged WHERE jsmIsDeleted = 0")
+    fun getAllMasterJobSpecIds(): LiveData<List<Long>>
+
     @Query("SELECT * FROM jobSpecMerged WHERE jobSpecMergedId = :id")
     suspend fun getJobSpecMergedSync(id: Long): JobSpecMerged?
 

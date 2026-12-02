@@ -1,5 +1,6 @@
 package ms.mattschlenkrich.paycalculator.ui.workperformed
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,6 +45,7 @@ fun WorkPerformedMergeRoute(
     val df = remember { DateFunctions() }
     val nf = remember { NumberFunctions() }
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val settings by settingsViewModel.settings.observeAsState()
     val minColumnWidth = settings?.minColumnWidth ?: DEFAULT_MIN_COLUMN_WIDTH
@@ -60,6 +63,26 @@ fun WorkPerformedMergeRoute(
     val parentWorkPerformed by workPerformedViewModel.getWorkPerformed(wpId).observeAsState()
     val childList by workPerformedViewModel.getWorkPerformedAndChildList(wpId)
         .observeAsState(emptyList())
+    val allChildIds by workPerformedViewModel.getAllChildWorkPerformedIds()
+        .observeAsState(emptyList())
+    val allMasterIds by workPerformedViewModel.getAllMasterWorkPerformedIds()
+        .observeAsState(emptyList())
+
+    val parentSuggestions = remember(workPerformedList, allChildIds) {
+        workPerformedList.filter { it.workPerformedId !in allChildIds }
+    }
+
+    val currentChildIdSet = remember(childList) {
+        childList.map { it.workPerformedChild.workPerformedId }.toSet()
+    }
+
+    val childSuggestions =
+        remember(workPerformedList, allMasterIds, allChildIds, wpId, currentChildIdSet) {
+            workPerformedList.filter { item ->
+                val id = item.workPerformedId
+                id != wpId && id !in allMasterIds && id !in allChildIds && id !in currentChildIdSet
+            }
+        }
 
     var parentDescription by rememberSaveable { mutableStateOf("") }
     var childDescription by rememberSaveable { mutableStateOf("") }
@@ -105,11 +128,39 @@ fun WorkPerformedMergeRoute(
                                 val newWp = workPerformedViewModel.getOrCreateWorkPerformed(trimmed)
                                 if (newWp != null) {
                                     if (mainViewModel.getWorkPerformedIsMaster()) {
-                                        mainViewModel.setWorkPerformedId(newWp.workPerformedId)
-                                        parentDescription = newWp.wpDescription
+                                        if (newWp.workPerformedId in allChildIds) {
+                                            Toast.makeText(
+                                                context,
+                                                R.string.err_child_cannot_be_master,
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } else {
+                                            mainViewModel.setWorkPerformedId(newWp.workPerformedId)
+                                            parentDescription = newWp.wpDescription
+                                        }
                                     } else {
-                                        selectedChild = newWp
-                                        childDescription = newWp.wpDescription
+                                        if (newWp.workPerformedId == wpId) {
+                                            Toast.makeText(
+                                                context,
+                                                R.string.err_cannot_merge_self,
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } else if (newWp.workPerformedId in allMasterIds) {
+                                            Toast.makeText(
+                                                context,
+                                                R.string.err_master_cannot_be_child,
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } else if (newWp.workPerformedId in allChildIds || newWp.workPerformedId in currentChildIdSet) {
+                                            Toast.makeText(
+                                                context,
+                                                R.string.err_already_merged,
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        } else {
+                                            selectedChild = newWp
+                                            childDescription = newWp.wpDescription
+                                        }
                                     }
                                 }
                             }
@@ -137,11 +188,18 @@ fun WorkPerformedMergeRoute(
 
     WorkPerformedMergeScreen(
         workPerformedList = workPerformedList,
+        parentSuggestions = parentSuggestions,
+        childSuggestions = childSuggestions,
         parentDescription = parentDescription,
         onParentDescriptionChange = { parentDescription = it },
         onParentSelected = {
-            mainViewModel.setWorkPerformedId(it.workPerformedId)
-            parentDescription = it.wpDescription
+            if (it.workPerformedId in allChildIds) {
+                Toast.makeText(context, R.string.err_child_cannot_be_master, Toast.LENGTH_LONG)
+                    .show()
+            } else {
+                mainViewModel.setWorkPerformedId(it.workPerformedId)
+                parentDescription = it.wpDescription
+            }
         },
         childList = childList,
         onRemoveChild = { child ->
@@ -155,12 +213,41 @@ fun WorkPerformedMergeRoute(
         childDescription = childDescription,
         onChildDescriptionChange = { childDescription = it },
         onChildSelected = {
-            selectedChild = it
-            childDescription = it.wpDescription
+            val id = it.workPerformedId
+            if (id == wpId) {
+                Toast.makeText(context, R.string.err_cannot_merge_self, Toast.LENGTH_LONG).show()
+            } else if (id in allMasterIds) {
+                Toast.makeText(context, R.string.err_master_cannot_be_child, Toast.LENGTH_LONG)
+                    .show()
+            } else if (id in allChildIds || id in currentChildIdSet) {
+                Toast.makeText(context, R.string.err_already_merged, Toast.LENGTH_LONG).show()
+            } else {
+                selectedChild = it
+                childDescription = it.wpDescription
+            }
         },
         onMergeAction = { action ->
             val childId = selectedChild?.workPerformedId
-            if (childId != null && childId != wpId) {
+            if (childId != null) {
+                if (childId == wpId) {
+                    Toast.makeText(context, R.string.err_cannot_merge_self, Toast.LENGTH_LONG)
+                        .show()
+                    return@WorkPerformedMergeScreen
+                }
+                if (wpId in allChildIds) {
+                    Toast.makeText(context, R.string.err_child_cannot_be_master, Toast.LENGTH_LONG)
+                        .show()
+                    return@WorkPerformedMergeScreen
+                }
+                if (childId in allMasterIds) {
+                    Toast.makeText(context, R.string.err_master_cannot_be_child, Toast.LENGTH_LONG)
+                        .show()
+                    return@WorkPerformedMergeScreen
+                }
+                if (childId in currentChildIdSet) {
+                    Toast.makeText(context, R.string.err_already_merged, Toast.LENGTH_LONG).show()
+                    return@WorkPerformedMergeScreen
+                }
                 coroutineScope.launch {
                     if (action == 1) { // Keep
                         workPerformedViewModel.insertWorkPerformedMerged(
@@ -189,11 +276,27 @@ fun WorkPerformedMergeRoute(
         },
         onListItemSelected = {
             if (mainViewModel.getWorkPerformedIsMaster()) {
-                mainViewModel.setWorkPerformedId(it.workPerformedId)
-                parentDescription = it.wpDescription
+                if (it.workPerformedId in allChildIds) {
+                    Toast.makeText(context, R.string.err_child_cannot_be_master, Toast.LENGTH_LONG)
+                        .show()
+                } else {
+                    mainViewModel.setWorkPerformedId(it.workPerformedId)
+                    parentDescription = it.wpDescription
+                }
             } else {
-                selectedChild = it
-                childDescription = it.wpDescription
+                val id = it.workPerformedId
+                if (id == wpId) {
+                    Toast.makeText(context, R.string.err_cannot_merge_self, Toast.LENGTH_LONG)
+                        .show()
+                } else if (id in allMasterIds) {
+                    Toast.makeText(context, R.string.err_master_cannot_be_child, Toast.LENGTH_LONG)
+                        .show()
+                } else if (id in allChildIds || id in currentChildIdSet) {
+                    Toast.makeText(context, R.string.err_already_merged, Toast.LENGTH_LONG).show()
+                } else {
+                    selectedChild = it
+                    childDescription = it.wpDescription
+                }
             }
         },
         onAddNewItemClick = {

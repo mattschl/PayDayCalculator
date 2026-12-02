@@ -36,6 +36,12 @@ interface MaterialDao {
     @Query("SELECT * FROM materialMerged WHERE mmMasterId = :materialId AND mmIsDeleted = 0")
     fun getMaterialAndChildList(materialId: Long): LiveData<List<MaterialAndChild>>
 
+    @Query("SELECT DISTINCT mmChildId FROM materialMerged WHERE mmIsDeleted = 0")
+    fun getAllChildMaterialIds(): LiveData<List<Long>>
+
+    @Query("SELECT DISTINCT mmMasterId FROM materialMerged WHERE mmIsDeleted = 0")
+    fun getAllMasterMaterialIds(): LiveData<List<Long>>
+
     @Query("SELECT * FROM materials WHERE mName LIKE :query AND mIsDeleted = 0 ORDER BY mName")
     fun searchMaterials(query: String): LiveData<List<Material>>
 

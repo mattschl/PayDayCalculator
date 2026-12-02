@@ -391,4 +391,8 @@
     <string name="confirm_add_material">Confirm Create &amp; Add Material</string>
     <string name="confirm_create_new_work_performed">\"%1$s\" does not exist in your database. Would you like to create this new Work Performed item in your database and add it?</string>
     <string name="confirm_create_new_material">\"%1$s\" does not exist in your database. Would you like to create this new Material item in your database and add it?</string>
+    <string name="err_child_cannot_be_master">A child item cannot become a master.</string>
+    <string name="err_master_cannot_be_child">A master item cannot become a child.</string>
+    <string name="err_cannot_merge_self">An item cannot be merged with itself.</string>
+    <string name="err_already_merged">This item has already been merged.</string>
 </resources>

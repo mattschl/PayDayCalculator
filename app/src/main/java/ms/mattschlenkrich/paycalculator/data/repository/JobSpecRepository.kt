@@ -10,6 +10,9 @@ class JobSpecRepository(private val db: PayDatabase) {
     fun getJobSpecAndChildList(jobSpecId: Long) =
         db.getJobSpecDao().getJobSpecAndChildList(jobSpecId)
 
+    fun getAllChildJobSpecIds() = db.getJobSpecDao().getAllChildJobSpecIds()
+    fun getAllMasterJobSpecIds() = db.getJobSpecDao().getAllMasterJobSpecIds()
+
     suspend fun insertJobSpecMerged(jobSpecMerged: JobSpecMerged) =
         db.getJobSpecDao().insertJobSpecMerged(jobSpecMerged)
 
