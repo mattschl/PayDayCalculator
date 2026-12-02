@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,12 +14,15 @@ import java.io.File
 class SettingsManagerTest {
 
     private lateinit var settingsManager: SettingsManager
+    private lateinit var context: android.content.Context
 
     @Before
     fun setup() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        // Ensure clean state by deleting the settings file if it exists
+        context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // Ensure clean state by deleting all settings files if they exist
         File(context.filesDir, "settings.json").delete()
+        File(context.filesDir, "settings.json.bak").delete()
+        File(context.filesDir, "settings.json.tmp").delete()
         settingsManager = SettingsManager(context)
     }
 
@@ -54,11 +58,34 @@ class SettingsManagerTest {
     fun testLoadSettings_ReturnsDefault_WhenFileMissing() {
         val loadedSettings = settingsManager.loadSettings()
 
-        // Check default values from Settings class
-        // (Assuming defaults: isDarkTheme=false, fontSize=16f, minColumnWidth=360)
         assertFalse(loadedSettings.isDarkTheme)
         assertEquals(16f, loadedSettings.fontSize, 0.1f)
         assertEquals(360, loadedSettings.minColumnWidth)
         assertEquals(6f, loadedSettings.defaultVerticalSpacing, 0.1f)
+    }
+
+    @Test
+    fun testLoadSettings_RecoversFromBackup_WhenPrimaryFileWipedOrCorrupted() {
+        val originalSettings = Settings(
+            isDarkTheme = true,
+            fontSize = 18f,
+            driveAccount = "test@example.com"
+        )
+
+        settingsManager.saveSettings(originalSettings)
+
+        // Verify backup file exists
+        val backupFile = File(context.filesDir, "settings.json.bak")
+        assertTrue(backupFile.exists())
+
+        // Simulate wiping/corrupting primary settings file
+        val primaryFile = File(context.filesDir, "settings.json")
+        primaryFile.writeText("corrupted_invalid_json")
+
+        // Loading settings should recover from backup
+        val recoveredSettings = settingsManager.loadSettings()
+        assertEquals("test@example.com", recoveredSettings.driveAccount)
+        assertTrue(recoveredSettings.isDarkTheme)
+        assertEquals(18f, recoveredSettings.fontSize, 0.1f)
     }
 }
