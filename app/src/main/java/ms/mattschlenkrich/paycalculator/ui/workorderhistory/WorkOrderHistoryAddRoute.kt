@@ -142,6 +142,8 @@ fun WorkOrderHistoryAddRoute(
                                 df.getCurrentUTCTimeAsString()
                             )
                             workOrderViewModel.insertWorkOrderHistory(history)
+                            mainViewModel.setWorkDateObject(workDate)
+                            mainViewModel.setCutOffDate(workDate.wdCutoffDate)
                             mainViewModel.clearWorkOrderHistoryData()
                             mainViewModel.setWorkOrderHistory(history)
                             navController.navigate(Screen.WorkOrderHistoryUpdate.route) {
@@ -174,6 +176,8 @@ fun WorkOrderHistoryAddRoute(
                                 df.getCurrentUTCTimeAsString()
                             )
                             workOrderViewModel.insertWorkOrderHistory(history)
+                            mainViewModel.setWorkDateObject(workDate)
+                            mainViewModel.setCutOffDate(workDate.wdCutoffDate)
                             mainViewModel.clearWorkOrderHistoryData()
                             mainViewModel.setWorkOrderHistory(history)
                             navController.navigate(Screen.WorkOrderHistoryUpdate.route) {

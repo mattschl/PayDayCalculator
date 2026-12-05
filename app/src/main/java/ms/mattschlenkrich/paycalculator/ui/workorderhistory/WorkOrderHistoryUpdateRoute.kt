@@ -524,6 +524,8 @@ fun WorkOrderHistoryUpdateRoute(
                                 )
                             )
                         }
+                        mainViewModel.setWorkDateObject(workDate)
+                        mainViewModel.setCutOffDate(workDate.wdCutoffDate)
                         mainViewModel.clearWorkOrderHistoryData()
                         navController.popBackStack()
                     } catch (_: Exception) {

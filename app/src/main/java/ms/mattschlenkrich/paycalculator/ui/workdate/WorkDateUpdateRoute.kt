@@ -91,6 +91,18 @@ fun WorkDateUpdateRoute(
         }
     }
 
+    // Scroll to target work date when workDateObject in mainViewModel is updated externally
+    val activeWorkDate = mainViewModel.getWorkDateObject()
+    LaunchedEffect(activeWorkDate?.workDateId, usedWorkDatesList) {
+        if (activeWorkDate != null && usedWorkDatesList.isNotEmpty()) {
+            val targetIndex =
+                usedWorkDatesList.indexOfFirst { it.workDateId == activeWorkDate.workDateId }
+            if (targetIndex != -1 && targetIndex != pagerState.currentPage) {
+                pagerState.scrollToPage(targetIndex)
+            }
+        }
+    }
+
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
