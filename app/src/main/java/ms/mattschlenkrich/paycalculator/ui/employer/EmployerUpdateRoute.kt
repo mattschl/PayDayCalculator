@@ -43,8 +43,9 @@ fun EmployerUpdateRoute(
 
     val initialEmployer = mainViewModel.getEmployer()
     if (initialEmployer != null) {
-        val currentEmployer by employerViewModel.getEmployer(initialEmployer.employerId)
+        val observedEmployer by employerViewModel.getEmployer(initialEmployer.employerId)
             .observeAsState(initialEmployer)
+        val currentEmployer = observedEmployer ?: initialEmployer
 
         var name by rememberSaveable(
             currentEmployer.employerName,

@@ -15,12 +15,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
-import ms.mattschlenkrich.paycalculator.data.entity.PayPeriods
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MainViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.PayCalculationsViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.PayDayViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.PayDetailViewModel
 import ms.mattschlenkrich.paycalculator.logic.PayCalculationsAsync
+import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import ms.mattschlenkrich.paycalculator.ui.payperiod.composable.PayPeriodSummaryScreen
 import ms.mattschlenkrich.paycalculator.ui.settings.SettingsViewModel
 
@@ -50,57 +50,46 @@ fun PayPeriodSummaryRoute(
     val payPeriods by payDayViewModel.getCutOffDates(employer.employerId, payPeriodsLimit)
         .observeAsState(emptyList())
 
-    var recalculatingPayPeriodId by remember { mutableStateOf<Long?>(null) }
     var isRecalculatingAll by remember { mutableStateOf(false) }
-
-    val recalculateSinglePeriod: suspend (PayPeriods) -> Unit = { payPeriod ->
-        withContext(Dispatchers.IO) {
-            val payCalculations = PayCalculationsAsync(
-                payCalculationsViewModel,
-                payDetailViewModel,
-                employer,
-                payPeriod
-            )
-            payCalculations.waitForCalculations()
-
-            val gross = payCalculations.getPayGross()
-            val net =
-                gross - payCalculations.getDebitTotalsByPay() - payCalculations.getAllTaxDeductions()
-
-            payDayViewModel.updatePayPeriodTotals(
-                payPeriod.payPeriodId,
-                gross,
-                net,
-                df.getCurrentUTCTimeAsString()
-            )
-        }
-    }
 
     PayPeriodSummaryScreen(
         employer = employer,
         payPeriods = payPeriods,
-        recalculatingPayPeriodId = recalculatingPayPeriodId,
         isRecalculatingAll = isRecalculatingAll,
         onPayPeriodClick = { payPeriod ->
-            recalculatingPayPeriodId = payPeriod.payPeriodId
-            coroutineScope.launch {
-                try {
-                    recalculateSinglePeriod(payPeriod)
-                } finally {
-                    recalculatingPayPeriodId = null
-                }
-            }
+            mainViewModel.setEmployer(employer)
+            mainViewModel.setCutOffDate(payPeriod.ppCutoffDate)
+            mainViewModel.setPayPeriod(payPeriod)
+            mainViewModel.setSelectedTopLevelIndex(0)
+            navController.navigate(Screen.MainPager.route)
         },
         onRecalculateAllClick = {
             isRecalculatingAll = true
             coroutineScope.launch {
                 try {
-                    payPeriods.forEach { payPeriod ->
-                        recalculatingPayPeriodId = payPeriod.payPeriodId
-                        recalculateSinglePeriod(payPeriod)
+                    withContext(Dispatchers.IO) {
+                        payPeriods.forEach { payPeriod ->
+                            val payCalculations = PayCalculationsAsync(
+                                payCalculationsViewModel,
+                                payDetailViewModel,
+                                employer,
+                                payPeriod
+                            )
+                            payCalculations.waitForCalculations()
+
+                            val gross = payCalculations.getPayGross()
+                            val net =
+                                gross - payCalculations.getDebitTotalsByPay() - payCalculations.getAllTaxDeductions()
+
+                            payDayViewModel.updatePayPeriodTotals(
+                                payPeriod.payPeriodId,
+                                gross,
+                                net,
+                                df.getCurrentUTCTimeAsString()
+                            )
+                        }
                     }
                 } finally {
-                    recalculatingPayPeriodId = null
                     isRecalculatingAll = false
                 }
             }

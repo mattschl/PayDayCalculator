@@ -399,5 +399,12 @@
     <string name="recalculating_pay_period">Recalculating pay period&#8230;</string>
     <string name="recalculate_all">Recalculate All</string>
     <string name="tap_to_recalculate">Tap a pay period to update its totals</string>
+    <string name="tap_to_view_time_sheet">Tap a pay period to view its time sheet</string>
+    <string name="no_pay_periods_found">No pay periods found.</string>
     <string name="actual_pay_day">Pay Day:</string>
+    <string name="show_deleted_employers">Show Deleted Employers</string>
+    <string name="hide_deleted_employers">Hide Deleted Employers</string>
+    <string name="delete_employer">Delete Employer</string>
+    <string name="restore_employer">Restore Employer</string>
+    <string name="confirm_delete_employer">Are you sure you want to delete \"%1$s\"?</string>
 </resources>

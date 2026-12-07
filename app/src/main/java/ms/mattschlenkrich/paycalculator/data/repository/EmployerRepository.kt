@@ -27,6 +27,8 @@ class EmployerRepository(private val db: PayDatabase) {
 
     fun getEmployers() = db.getEmployerDao().getEmployers()
 
+    fun getEmployersIncludeDeleted() = db.getEmployerDao().getEmployersAllIncludeDeleted()
+
     suspend fun insertPayRate(payRate: EmployerPayRates) =
         db.getEmployerDao().insertPayRate(payRate)
 

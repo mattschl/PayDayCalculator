@@ -115,34 +115,12 @@ fun TimeSheetRoute(
         if (selectedEmployer != null) {
             val today = LocalDate.now().toString()
             if (dates.isEmpty()) {
-                coroutineScope.launch {
-                    val nextCutOff = projections.getCutOffForDate(
-                        selectedEmployer,
-                        today
-                    )
-                    if (nextCutOff.isNotEmpty()) {
-                        mainViewModel.setPayPeriod(null)
-                        payDayViewModel.findOrCreatePayPeriod(
-                            nextCutOff,
-                            selectedEmployer.employerId,
-                            df.getCurrentUTCTimeAsString()
-                        ) { nf.generateRandomIdAsLong() }
-                    }
-                }
-            } else if (dates.first().ppCutoffDate < today) {
-                coroutineScope.launch {
-                    val nextCutOff = projections.generateNextCutOff(
-                        selectedEmployer,
-                        dates.first().ppCutoffDate
-                    )
-                    if (nextCutOff.isNotEmpty()) {
-                        mainViewModel.setPayPeriod(null)
-                        payDayViewModel.findOrCreatePayPeriod(
-                            nextCutOff,
-                            selectedEmployer.employerId,
-                            df.getCurrentUTCTimeAsString()
-                        ) { nf.generateRandomIdAsLong() }
-                    }
+                val nextCutOff = projections.getCutOffForDate(
+                    selectedEmployer,
+                    today
+                )
+                if (nextCutOff.isNotEmpty() && mainViewModel.selectedCutOffDate.value.isBlank()) {
+                    mainViewModel.setCutOffDate(nextCutOff)
                 }
             } else {
                 if (mainViewModel.selectedCutOffDate.value.isBlank() ||
@@ -153,8 +131,8 @@ fun TimeSheetRoute(
                             ?: dates.first().ppCutoffDate
                     mainViewModel.setCutOffDate(currentCutOff)
                 }
-                initialSelectionLoaded.value = true
             }
+            initialSelectionLoaded.value = true
         }
     }
 

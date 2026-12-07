@@ -21,6 +21,7 @@ class EmployerViewModel(
         employerRepository.getEmployer(employerId)
 
     val employersAll = employerRepository.getEmployers()
+    val employersIncludeDeleted = employerRepository.getEmployersIncludeDeleted()
 
     fun getEmployers() =
         employerRepository.getEmployers()

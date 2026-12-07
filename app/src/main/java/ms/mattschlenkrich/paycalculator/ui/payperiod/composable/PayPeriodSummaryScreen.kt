@@ -42,7 +42,6 @@ import java.time.LocalDate
 fun PayPeriodSummaryScreen(
     employer: Employers,
     payPeriods: List<PayPeriods>,
-    recalculatingPayPeriodId: Long?,
     isRecalculatingAll: Boolean,
     onPayPeriodClick: (PayPeriods) -> Unit,
     onRecalculateAllClick: () -> Unit,
@@ -77,7 +76,7 @@ fun PayPeriodSummaryScreen(
                 )
 
                 Text(
-                    text = stringResource(R.string.tap_to_recalculate),
+                    text = stringResource(R.string.tap_to_view_time_sheet),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -86,7 +85,7 @@ fun PayPeriodSummaryScreen(
                 Button(
                     onClick = onRecalculateAllClick,
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isRecalculatingAll && recalculatingPayPeriodId == null
+                    enabled = !isRecalculatingAll
                 ) {
                     if (isRecalculatingAll) {
                         Row(
@@ -107,7 +106,7 @@ fun PayPeriodSummaryScreen(
 
                 if (payPeriods.isEmpty()) {
                     Text(
-                        text = "No pay periods found.",
+                        text = stringResource(R.string.no_pay_periods_found),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -136,13 +135,10 @@ fun PayPeriodSummaryScreen(
                                     }
                                 }
 
-                            val isUpdatingThisItem =
-                                recalculatingPayPeriodId == payPeriod.payPeriodId
-
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable(enabled = !isRecalculatingAll && recalculatingPayPeriodId == null) {
+                                    .clickable(enabled = !isRecalculatingAll) {
                                         onPayPeriodClick(payPeriod)
                                     },
                                 colors = CardDefaults.cardColors(
@@ -160,26 +156,17 @@ fun PayPeriodSummaryScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
-                                            Text(
-                                                text = "Cutoff: ${df.getDisplayDate(payPeriod.ppCutoffDate)}",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Text(
-                                                text = "${stringResource(R.string.actual_pay_day)} $actualPayDay",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-
-                                        if (isUpdatingThisItem) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.padding(4.dp),
-                                                strokeWidth = 2.dp
-                                            )
-                                        }
+                                        Text(
+                                            text = "Cutoff: ${df.getDisplayDate(payPeriod.ppCutoffDate)}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "${stringResource(R.string.actual_pay_day)} $actualPayDay",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
                                     }
 
                                     Row(

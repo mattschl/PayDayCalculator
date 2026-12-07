@@ -81,13 +81,16 @@ fun TopLevelPager(
 
             2 -> EmployerListScreen(
                 employerViewModel = employerViewModel,
+                mainViewModel = mainViewModel,
+                navController = navController,
                 onEmployerClick = { employer ->
                     mainViewModel.setEmployer(employer)
                     navController.navigate(Screen.EmployerUpdate.route)
                 },
-            ) {
-                navController.navigate(Screen.EmployerAdd.route)
-            }
+                onAddClick = {
+                    navController.navigate(Screen.EmployerAdd.route)
+                }
+            )
 
             3 -> TaxRoute(
                 mainViewModel,

@@ -28,15 +28,13 @@ interface EmployerDao {
 
     @Query(
         "SELECT * FROM $TABLE_EMPLOYERS " +
-                "WHERE employerId = :employerId " +
-                "AND employerIsDeleted = 0"
+                "WHERE employerId = :employerId"
     )
     fun getEmployer(employerId: Long): LiveData<Employers>
 
     @Query(
         "SELECT * FROM $TABLE_EMPLOYERS " +
-                "WHERE employerId = :employerId " +
-                "AND employerIsDeleted = 0"
+                "WHERE employerId = :employerId"
     )
     suspend fun getEmployerSync(employerId: Long): Employers?
 
@@ -46,6 +44,12 @@ interface EmployerDao {
                 "ORDER BY $EMPLOYER_NAME COLLATE NOCASE"
     )
     fun getEmployers(): LiveData<List<Employers>>
+
+    @Query(
+        "SELECT * FROM $TABLE_EMPLOYERS " +
+                "ORDER BY $EMPLOYER_NAME COLLATE NOCASE"
+    )
+    fun getEmployersAllIncludeDeleted(): LiveData<List<Employers>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPayRate(payRate: EmployerPayRates)
