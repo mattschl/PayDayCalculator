@@ -94,6 +94,9 @@ sealed class Screen(
     object AreaUpdate :
         Screen("areaUpdate", R.string.update_area_description, R.drawable.ic_time_sheet)
 
+    object PayPeriodSummary :
+        Screen("payPeriodSummary", R.string.pay_period_summary, R.drawable.ic_time_sheet)
+
     object MaterialUpdate :
         Screen("materialUpdate", R.string.update_material_description, R.drawable.ic_time_sheet)
 

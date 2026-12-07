@@ -460,6 +460,8 @@ class DatabaseSyncHelper(
                     payPeriodId = getLongSafe(cursor, "payPeriodId"),
                     ppCutoffDate = getStringSafe(cursor, "ppCutoffDate"),
                     ppEmployerId = getLongSafe(cursor, "ppEmployerId"),
+                    ppGrossPay = getDoubleSafe(cursor, "ppGrossPay"),
+                    ppNetPay = getDoubleSafe(cursor, "ppNetPay"),
                     ppIsDeleted = getBooleanSafe(cursor, "ppIsDeleted"),
                     ppUpdateTime = getStringSafe(cursor, "ppUpdateTime")
                 )

@@ -56,7 +56,7 @@ class WorkOrderRepositoryTest {
         )
         db.getEmployerDao().insertEmployer(employer)
 
-        val payPeriod = PayPeriods(1L, "2024-01-15", 1L, false, updateTime)
+        val payPeriod = PayPeriods(1L, "2024-01-15", 1L, 0.0, 0.0, false, updateTime)
         db.getPayDayDao().insertPayPeriod(payPeriod)
 
         val workDate = WorkDates(
@@ -119,7 +119,7 @@ class WorkOrderRepositoryTest {
             updateTime
         )
         db.getEmployerDao().insertEmployer(employer)
-        val payPeriod = PayPeriods(1L, "2024-01-15", 1L, false, updateTime)
+        val payPeriod = PayPeriods(1L, "2024-01-15", 1L, 0.0, 0.0, false, updateTime)
         db.getPayDayDao().insertPayPeriod(payPeriod)
         val workDate = WorkDates(
             1L,

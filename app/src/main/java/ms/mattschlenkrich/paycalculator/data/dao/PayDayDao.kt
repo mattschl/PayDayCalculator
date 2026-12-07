@@ -44,6 +44,20 @@ interface PayDayDao {
     suspend fun updatePayPeriod(payPeriod: PayPeriods)
 
     @Query(
+        "UPDATE payPeriods " +
+                "SET ppGrossPay = :grossPay, " +
+                "ppNetPay = :netPay, " +
+                "ppUpdateTime = :updateTime " +
+                "WHERE payPeriodId = :payPeriodId"
+    )
+    suspend fun updatePayPeriodTotals(
+        payPeriodId: Long,
+        grossPay: Double,
+        netPay: Double,
+        updateTime: String
+    )
+
+    @Query(
         "SELECT * FROM payPeriods " +
                 "WHERE ppCutoffDate = :cutOff " +
                 "AND ppEmployerId = :employerId"

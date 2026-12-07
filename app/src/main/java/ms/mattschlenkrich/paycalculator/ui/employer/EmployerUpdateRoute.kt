@@ -178,6 +178,22 @@ fun EmployerUpdateRoute(
                 )
                 navController.navigate(Screen.EmployerPayRates.route)
             },
+            onViewSummaryClick = {
+                mainViewModel.setEmployer(
+                    getCurrentEmployer(
+                        currentEmployer.employerId,
+                        name,
+                        frequency,
+                        startDate,
+                        dayOfWeek,
+                        daysBefore,
+                        midMonthDate,
+                        mainMonthDate,
+                        df
+                    )
+                )
+                navController.navigate(Screen.PayPeriodSummary.route)
+            },
             onSaveClick = {
                 val errorResId =
                     validateEmployer(name, daysBefore, frequency, midMonthDate)

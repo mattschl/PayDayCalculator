@@ -30,6 +30,8 @@ data class PayPeriods(
     val ppCutoffDate: String,
     @ColumnInfo(index = true)
     val ppEmployerId: Long,
-    val ppIsDeleted: Boolean,
+    val ppGrossPay: Double = 0.0,
+    val ppNetPay: Double = 0.0,
+    val ppIsDeleted: Boolean = false,
     val ppUpdateTime: String,
 ) : Parcelable

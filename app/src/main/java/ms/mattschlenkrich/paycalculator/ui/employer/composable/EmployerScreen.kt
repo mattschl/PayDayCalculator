@@ -64,6 +64,7 @@ fun EmployerScreen(
     onExtraClick: (WorkExtraTypes) -> Unit,
     onAddExtraClick: () -> Unit,
     onViewWagesClick: () -> Unit,
+    onViewSummaryClick: () -> Unit = {},
     onSaveClick: () -> Unit
 ) {
     Scaffold(
@@ -165,6 +166,13 @@ fun EmployerScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.view_or_edit_wages))
+                    }
+
+                    Button(
+                        onClick = onViewSummaryClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.pay_period_summary))
                     }
 
                     EmployerTaxesCard(

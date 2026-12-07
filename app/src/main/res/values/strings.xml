@@ -395,4 +395,9 @@
     <string name="err_master_cannot_be_child">A master item cannot become a child.</string>
     <string name="err_cannot_merge_self">An item cannot be merged with itself.</string>
     <string name="err_already_merged">This item has already been merged.</string>
+    <string name="pay_period_summary">Pay Period Summary</string>
+    <string name="recalculating_pay_period">Recalculating pay period&#8230;</string>
+    <string name="recalculate_all">Recalculate All</string>
+    <string name="tap_to_recalculate">Tap a pay period to update its totals</string>
+    <string name="actual_pay_day">Pay Day:</string>
 </resources>

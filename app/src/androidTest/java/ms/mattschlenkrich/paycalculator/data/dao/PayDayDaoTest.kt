@@ -56,7 +56,8 @@ class PayDayDaoTest {
                 updateTime
             )
         )
-        db.getPayDayDao().insertPayPeriod(PayPeriods(1L, "2024-01-15", 1L, false, updateTime))
+        db.getPayDayDao()
+            .insertPayPeriod(PayPeriods(1L, "2024-01-15", 1L, 0.0, 0.0, false, updateTime))
 
         // 2. Setup WorkDates
         val date1 = WorkDates(
@@ -110,7 +111,7 @@ class PayDayDaoTest {
             )
         )
 
-        val pp1 = PayPeriods(1L, "2024-01-15", 1L, false, updateTime)
+        val pp1 = PayPeriods(1L, "2024-01-15", 1L, 0.0, 0.0, false, updateTime)
 
         db.getPayDayDao().insertPayPeriod(pp1)
         val result = payDayDao.getPayPeriod("2024-01-15", 1L).getOrAwaitValue()

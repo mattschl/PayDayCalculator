@@ -43,7 +43,7 @@ class PayCalculationsAsyncTest {
     )
 
     private val payPeriod = PayPeriods(
-        payPeriodId, cutoffDate, employerId, false, ""
+        payPeriodId, cutoffDate, employerId, 0.0, 0.0, false, ""
     )
 
     @Before

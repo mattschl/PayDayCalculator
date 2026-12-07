@@ -229,13 +229,24 @@ abstract class PayDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `payPeriods` ADD COLUMN `ppGrossPay` REAL NOT NULL DEFAULT 0.0"
+                )
+                db.execSQL(
+                    "ALTER TABLE `payPeriods` ADD COLUMN `ppNetPay` REAL NOT NULL DEFAULT 0.0"
+                )
+            }
+        }
+
         private fun createDatabase(context: Context): PayDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 PayDatabase::class.java,
                 PAY_DB_NAME
             )
-                .addMigrations(MIGRATION_24_25)
+                .addMigrations(MIGRATION_24_25, MIGRATION_25_26)
                 .createFromAsset(PAY_DB_NAME)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .build()

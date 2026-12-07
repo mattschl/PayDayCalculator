@@ -18,6 +18,14 @@ class PayDayRepository(private val db: PayDatabase) {
     suspend fun updatePayPeriod(payPeriod: PayPeriods) =
         db.getPayDayDao().updatePayPeriod(payPeriod)
 
+    suspend fun updatePayPeriodTotals(
+        payPeriodId: Long,
+        grossPay: Double,
+        netPay: Double,
+        updateTime: String
+    ) =
+        db.getPayDayDao().updatePayPeriodTotals(payPeriodId, grossPay, netPay, updateTime)
+
     fun getPayPeriod(cutOff: String, employerId: Long) =
         db.getPayDayDao().getPayPeriod(cutOff, employerId)
 

@@ -120,14 +120,25 @@ fun PayDetailPage(
                 ""
             }
 
+            val calcGross = payCalculations.getPayGross()
+            val calcNet =
+                calcGross - payCalculations.getDebitTotalsByPay() - payCalculations.getAllTaxDeductions()
+
+            if (curPayPeriod.ppGrossPay != calcGross || curPayPeriod.ppNetPay != calcNet) {
+                payDayViewModel.updatePayPeriodTotals(
+                    curPayPeriod.payPeriodId,
+                    calcGross,
+                    calcNet,
+                    df.getCurrentUTCTimeAsString()
+                )
+            }
+
             paySummary =
                 PaySummaryData(
                     payDayMessage = payDayIsLabel + payDay,
-                    grossPay = nf.displayDollars(payCalculations.getPayGross()),
+                    grossPay = nf.displayDollars(calcGross),
                     deductions = nf.displayDollars(-payCalculations.getDebitTotalsByPay() - payCalculations.getAllTaxDeductions()),
-                    netPay = netLabel + nf.displayDollars(
-                        payCalculations.getPayGross() - payCalculations.getDebitTotalsByPay() - payCalculations.getAllTaxDeductions()
-                    ),
+                    netPay = netLabel + nf.displayDollars(calcNet),
                     totalCredits = nf.displayDollars(payCalculations.getCreditTotalAll()),
                     totalDeductions = nf.displayDollars(payCalculations.getDebitTotalsByPay() + payCalculations.getAllTaxDeductions())
                 )

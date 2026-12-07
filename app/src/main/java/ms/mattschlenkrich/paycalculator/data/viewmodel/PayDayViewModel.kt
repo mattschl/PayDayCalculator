@@ -24,6 +24,14 @@ class PayDayViewModel(
     suspend fun updatePayPeriod(payPeriod: PayPeriods) =
         payDayRepository.updatePayPeriod(payPeriod)
 
+    suspend fun updatePayPeriodTotals(
+        payPeriodId: Long,
+        grossPay: Double,
+        netPay: Double,
+        updateTime: String
+    ) =
+        payDayRepository.updatePayPeriodTotals(payPeriodId, grossPay, netPay, updateTime)
+
     fun getPayPeriod(cutOff: String, employerId: Long) =
         payDayRepository.getPayPeriod(cutOff, employerId)
 
@@ -52,6 +60,8 @@ class PayDayViewModel(
                 generateId(),
                 cutoffDate,
                 employerId,
+                0.0,
+                0.0,
                 false,
                 updateTime
             )

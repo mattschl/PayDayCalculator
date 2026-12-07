@@ -66,7 +66,8 @@ class WorkOrderDaoTest {
                 updateTime
             )
         )
-        db.getPayDayDao().insertPayPeriod(PayPeriods(1L, "2024-01-15", 1L, false, updateTime))
+        db.getPayDayDao()
+            .insertPayPeriod(PayPeriods(1L, "2024-01-15", 1L, 0.0, 0.0, false, updateTime))
         db.getPayDayDao().insertWorkDate(
             WorkDates(
                 1L,
