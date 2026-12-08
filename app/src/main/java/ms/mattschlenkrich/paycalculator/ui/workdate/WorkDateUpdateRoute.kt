@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -84,20 +85,25 @@ fun WorkDateUpdateRoute(
         initialPage = initialIndex
     ) { usedWorkDatesList.size }
 
-    // Update mainViewModel when swiping so other screens know which date is active
-    LaunchedEffect(pagerState.currentPage) {
-        if (pagerState.currentPage < usedWorkDatesList.size) {
-            mainViewModel.setWorkDateObject(usedWorkDatesList[pagerState.currentPage])
+    // Sync Pager settled page to ViewModel
+    LaunchedEffect(pagerState, usedWorkDatesList) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (page in usedWorkDatesList.indices) {
+                val settledDate = usedWorkDatesList[page]
+                if (mainViewModel.getWorkDateObject()?.workDateId != settledDate.workDateId) {
+                    mainViewModel.setWorkDateObject(settledDate)
+                }
+            }
         }
     }
 
     // Scroll to target work date when workDateObject in mainViewModel is updated externally
     val activeWorkDate = mainViewModel.getWorkDateObject()
-    LaunchedEffect(activeWorkDate?.workDateId, usedWorkDatesList) {
-        if (activeWorkDate != null && usedWorkDatesList.isNotEmpty()) {
+    LaunchedEffect(activeWorkDate?.workDateId) {
+        if (activeWorkDate != null && usedWorkDatesList.isNotEmpty() && !pagerState.isScrollInProgress) {
             val targetIndex =
                 usedWorkDatesList.indexOfFirst { it.workDateId == activeWorkDate.workDateId }
-            if (targetIndex != -1 && targetIndex != pagerState.currentPage) {
+            if (targetIndex != -1 && targetIndex != pagerState.settledPage && targetIndex != pagerState.currentPage) {
                 pagerState.scrollToPage(targetIndex)
             }
         }
@@ -106,6 +112,7 @@ fun WorkDateUpdateRoute(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
+        key = { page -> usedWorkDatesList[page].workDateId },
         beyondViewportPageCount = 1
     ) { page ->
         val workDate = usedWorkDatesList[page]
@@ -354,7 +361,6 @@ fun WorkDateUpdatePageContent(
             )
             if (updated != workDate) {
                 payDayViewModel.updateWorkDate(updated)
-                mainViewModel.setWorkDateObject(updated)
             }
         }
     }
