@@ -32,7 +32,6 @@ import ms.mattschlenkrich.paycalculator.data.PayDatabase
 
 private const val TAG = "SyncService"
 private const val CHANNEL_ID = "sync_channel"
-private const val NOTIFICATION_ID = 1001
 
 class SyncService : Service() {
 
@@ -122,6 +121,7 @@ class SyncService : Service() {
                         val result = manager.manualUpload()
                         SyncStateHolder.setDocContent(result)
                         if (result.startsWith("Successfully")) {
+                            SyncStateHolder.setSyncPerformed(true)
                             loadLastSyncTime(deviceId)
                             updateNotification("Upload completed.")
                         } else {
@@ -186,6 +186,9 @@ class SyncService : Service() {
                 SyncStateHolder.setSyncing(false)
                 SyncStateHolder.setProgressMessage(null)
                 stopForeground(STOP_FOREGROUND_REMOVE)
+                val notificationManager =
+                    getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                notificationManager.cancel(NOTIFICATION_ID)
                 stopSelf(startId)
             }
         }
@@ -287,12 +290,14 @@ class SyncService : Service() {
             .setContentText(message)
             .setSmallIcon(R.mipmap.ic_pay_calculator)
             .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
     companion object {
+        const val NOTIFICATION_ID = 1001
         const val ACTION_SYNC = "ms.mattschlenkrich.paycalculator.ACTION_SYNC"
         const val ACTION_RESTORE = "ms.mattschlenkrich.paycalculator.ACTION_RESTORE"
         const val ACTION_MANUAL_UPLOAD = "ms.mattschlenkrich.paycalculator.ACTION_MANUAL_UPLOAD"

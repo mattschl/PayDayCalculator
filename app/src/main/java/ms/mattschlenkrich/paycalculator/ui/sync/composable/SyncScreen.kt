@@ -1,5 +1,6 @@
 package ms.mattschlenkrich.paycalculator.ui.sync.composable
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,10 @@ fun SyncScreen(
     var showDriveCleanupScreen by remember { mutableStateOf(value = false) }
     var isDownloadMode by remember { mutableStateOf(value = false) }
 
+    BackHandler(enabled = viewModel.isLoading) {
+        // Locked back stack when sync is in progress
+    }
+
     LaunchedEffect(viewModel.deviceId) {
         viewModel.loadLastSyncTime()
     }
@@ -78,7 +83,10 @@ fun SyncScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
+                        IconButton(
+                            onClick = onBack,
+                            enabled = !viewModel.isLoading
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = stringResource(R.string.action_go_back)
@@ -131,15 +139,18 @@ fun SyncScreen(
                             if (viewModel.driveServiceHelper == null) {
                                 Button(
                                     onClick = onConnect,
+                                    enabled = !viewModel.isLoading,
                                     modifier = Modifier.weight(1f)
                                 ) { Text(stringResource(R.string.action_connect_to_drive)) }
                                 Button(
                                     onClick = onConnectLegacy,
+                                    enabled = !viewModel.isLoading,
                                     modifier = Modifier.weight(1f)
                                 ) { Text(stringResource(R.string.action_connect_to_drive_legacy)) }
                             } else {
                                 Button(
                                     onClick = onSync,
+                                    enabled = !viewModel.isLoading,
                                     modifier = Modifier.weight(1f)
                                 ) { Text(stringResource(R.string.sync)) }
                                 Button(
@@ -147,6 +158,7 @@ fun SyncScreen(
                                         viewModel.queryDriveFiles()
                                         showAdvancedOptions = true
                                     },
+                                    enabled = !viewModel.isLoading,
                                     modifier = Modifier.weight(1f)
                                 ) { Text("Advanced") }
                             }
@@ -159,11 +171,13 @@ fun SyncScreen(
                             if (viewModel.driveServiceHelper != null) {
                                 Button(
                                     onClick = onDisconnect,
+                                    enabled = !viewModel.isLoading,
                                     modifier = Modifier.weight(1f)
                                 ) { Text(stringResource(R.string.action_disconnect)) }
                             }
                             Button(
                                 onClick = onBack,
+                                enabled = !viewModel.isLoading,
                                 modifier = Modifier.weight(1f)
                             ) { Text(stringResource(R.string.action_done)) }
                         }

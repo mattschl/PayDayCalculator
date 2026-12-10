@@ -3,6 +3,7 @@ package ms.mattschlenkrich.paycalculator.ui.sync
 import android.Manifest
 import android.accounts.Account
 import android.accounts.AccountManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -281,7 +282,17 @@ class SyncActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!syncViewModel.isLoading) {
+            val notificationManager =
+                getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(SyncService.NOTIFICATION_ID)
+        }
+    }
+
     private fun handleExit() {
+        if (syncViewModel.isLoading) return
         if (syncViewModel.syncPerformed) {
             setResult(RESULT_OK)
         }
