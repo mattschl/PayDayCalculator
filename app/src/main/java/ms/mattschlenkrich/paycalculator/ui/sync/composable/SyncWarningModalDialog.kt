@@ -60,7 +60,7 @@ fun SyncWarningModalDialog(
                 onDismiss()
                 onSyncNow()
             }) {
-                Text(text = stringResource(R.string.sync_now))
+                Text(text = stringResource(R.string.go_to_sync_screen))
             }
         },
         dismissButton = {

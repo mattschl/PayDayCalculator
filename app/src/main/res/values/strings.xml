@@ -293,7 +293,7 @@
     <string name="msg_new_install_sync_warning">The app has been freshly installed or reset to the default database. If you have an existing backup on Google Drive, you can sync now to restore your data.</string>
     <string name="title_stale_sync_warning">Sync Required</string>
     <string name="msg_stale_sync_warning">You haven\'t synchronized your data in %1$d days (warning threshold is %2$d days). Sync now to keep your data backed up and up-to-date across your devices.</string>
-    <string name="sync_now">Sync Now</string>
+    <string name="go_to_sync_screen">Go To Sync Screen</string>
     <string name="action_ignore">Ignore</string>
     <string name="action_clean_up">Clean Up</string>
     <string name="msg_picture_saved_locally">Picture saved locally.</string>
