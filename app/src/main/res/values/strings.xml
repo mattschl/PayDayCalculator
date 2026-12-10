@@ -407,4 +407,11 @@
     <string name="delete_employer">Delete Employer</string>
     <string name="restore_employer">Restore Employer</string>
     <string name="confirm_delete_employer">Are you sure you want to delete \"%1$s\"?</string>
+
+    <string name="notification_channel_sync_name">Data Synchronization</string>
+    <string name="notification_channel_sync_description">Notifications shown while data sync is running in the background.</string>
+    <string name="notification_sync_title">Pay Calculator Sync</string>
+    <string name="notification_sync_running">Syncing with Google Drive&#8230;</string>
+    <string name="notification_sync_complete">Data sync completed successfully.</string>
+    <string name="notification_sync_failed">Data sync failed.</string>
 </resources>

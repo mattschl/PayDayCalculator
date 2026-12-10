@@ -1,8 +1,11 @@
 package ms.mattschlenkrich.paycalculator.ui.sync
 
+import android.Manifest
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -10,8 +13,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.NoCredentialException
@@ -51,9 +56,30 @@ class SyncActivity : ComponentActivity() {
     private var mCurrentAccount: Account? = null
     private var pendingAction: (() -> Unit)? = null
 
+    private val requestNotificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (!isGranted) {
+            Log.w(TAG, "Notification permission denied for background sync notifications.")
+        }
+    }
+
+    private fun checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        checkNotificationPermission()
 
         credentialManager = CredentialManager.create(this)
         settingsViewModel = ViewModelProvider(this)[SettingsViewModel::class.java]
@@ -75,6 +101,17 @@ class SyncActivity : ComponentActivity() {
 
         setContent {
             val appSettings by settingsViewModel.settings.observeAsState()
+
+            LaunchedEffect(syncViewModel.syncPerformed) {
+                if (syncViewModel.syncPerformed) {
+                    Toast.makeText(
+                        this@SyncActivity,
+                        getString(R.string.msg_data_refreshed_from_sync),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    restartApp()
+                }
+            }
 
             PayCalculatorTheme(
                 fontSize = appSettings?.fontSize ?: 16f,

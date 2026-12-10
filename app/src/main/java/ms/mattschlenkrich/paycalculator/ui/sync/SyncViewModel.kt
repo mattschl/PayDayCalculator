@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,7 +21,14 @@ private const val TAG = "SyncViewModel"
 
 class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
-    var driveServiceHelper by mutableStateOf<DriveServiceHelper?>(null)
+    private val _driveServiceHelper = mutableStateOf<DriveServiceHelper?>(null)
+    var driveServiceHelper: DriveServiceHelper?
+        get() = _driveServiceHelper.value
+        set(value) {
+            _driveServiceHelper.value = value
+            SyncStateHolder.activeDriveServiceHelper = value
+        }
+
     var deviceId by mutableLongStateOf(0L)
     var progressMessage by mutableStateOf<String?>(null)
     var availableBackups by mutableStateOf<List<DriveFileMeta>>(emptyList())
@@ -33,9 +39,40 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
     var errorMessage by mutableStateOf<String?>(null)
     var syncPerformed by mutableStateOf(value = false)
     var lastSyncTimeDisplay by mutableStateOf<String?>(null)
+    var showConflictDialog by mutableStateOf<ConflictInfo?>(null)
 
     private val df = DateFunctions()
     private val nf = NumberFunctions()
+
+    init {
+        viewModelScope.launch {
+            SyncStateHolder.isSyncing.collect { isLoading = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.progressMessage.collect { progressMessage = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.docContent.collect { if (it.isNotEmpty()) docContent = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.errorMessage.collect { errorMessage = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.syncPerformed.collect { syncPerformed = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.lastSyncTimeDisplay.collect { if (it != null) lastSyncTimeDisplay = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.showConflictDialog.collect { showConflictDialog = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.availableBackups.collect { availableBackups = it }
+        }
+        viewModelScope.launch {
+            SyncStateHolder.driveFilesList.collect { driveFilesList = it }
+        }
+    }
 
     fun loadLastSyncTime() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -44,30 +81,25 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
             val formatted = df.convertUtcToLocalDisplay(rawTime)
             withContext(Dispatchers.Main) {
                 lastSyncTimeDisplay = formatted
+                SyncStateHolder.setLastSyncTimeDisplay(formatted)
             }
         }
     }
 
-    private var applyToAllChoice: ConflictChoice? = null
-    var showConflictDialog by mutableStateOf<ConflictInfo?>(null)
-    private var conflictDeferred: CompletableDeferred<ConflictChoice>? = null
-
     fun onConflictChoice(choice: ConflictChoice, applyToAll: Boolean) {
-        if (applyToAll) {
-            applyToAllChoice = choice
-        }
-        conflictDeferred?.complete(choice)
+        SyncStateHolder.onConflictChoice(choice, applyToAll)
         showConflictDialog = null
     }
 
     fun disconnect() {
         driveServiceHelper = null
+        SyncStateHolder.activeDriveServiceHelper = null
         errorMessage = null
     }
 
     fun queryDriveFiles() {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper ?: return
         isLoading = true
         progressMessage = "Querying Drive..."
         viewModelScope.launch {
@@ -83,6 +115,7 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                 ) { error -> Log.e(TAG, "Query error: $error") }
                 availableBackups = manager.getAvailableBackups()
                 localBackups = manager.getLocalBackups()
+                SyncStateHolder.setAvailableBackups(availableBackups)
 
                 val report = StringBuilder("Files on Google Drive:\n\n")
                 if (availableBackups.isEmpty()) {
@@ -93,6 +126,7 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 docContent = report.toString()
+                SyncStateHolder.setDocContent(docContent)
             } catch (e: Exception) {
                 Log.e(TAG, "Query failed", e)
                 errorMessage = "Query failed: ${e.message}"
@@ -105,242 +139,85 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
     fun performSync(onAuthError: (Exception) -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Synchronizing..."
-        applyToAllChoice = null
-
-        val manager = SyncManager(
-            application = getApplication(),
-            deviceId = deviceId,
-            driveServiceHelper = helper,
-            df = df,
-            nf = nf,
-            onProgressUpdate = { progressMessage = it },
-            onConflict = { info -> showConflictDialogWrapper(info) },
-        ) { error -> Log.e(TAG, "Sync error: $error") }
-
-        viewModelScope.launch {
-            try {
-                val result = manager.performSync()
-                docContent = result.second
-                if (result.first == "Success") {
-                    syncPerformed = true
-                    loadLastSyncTime()
-                } else {
-                    errorMessage = if (result.first == "Busy") {
-                        "Sync already in progress on another device."
-                    } else {
-                        "Sync failed. See report for details."
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Sync failed", e)
-                onAuthError(e)
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) {
+            onAuthError(IllegalStateException("Drive not connected."))
+            return
         }
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(getApplication(), deviceId, SyncService.ACTION_SYNC)
     }
 
     fun restore(fileName: String, onSuccess: () -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Restoring from Drive..."
-        val manager = SyncManager(
-            application = getApplication(),
-            deviceId = deviceId,
-            driveServiceHelper = helper,
-            df = df,
-            nf = nf,
-            onProgressUpdate = { progressMessage = it },
-            onConflict = { ConflictChoice.KEEP_DRIVE },
-        ) { error -> Log.e(TAG, "Restore error: $error") }
-
-        viewModelScope.launch {
-            try {
-                val result = manager.restoreSpecific(fileName)
-                docContent = result
-                if (result.startsWith("Successfully")) {
-                    loadLastSyncTime()
-                    onSuccess()
-                } else {
-                    errorMessage = "Restore failed. See report for details."
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Restore failed", e)
-                errorMessage = "Restore failed: ${e.message}"
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
-        }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) return
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(
+            getApplication(),
+            deviceId,
+            SyncService.ACTION_RESTORE,
+            fileName = fileName
+        )
     }
 
     fun manualUpload(onSuccess: () -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Uploading current state..."
-        viewModelScope.launch {
-            try {
-                val manager = SyncManager(
-                    application = getApplication(),
-                    deviceId = deviceId,
-                    driveServiceHelper = helper,
-                    df = df,
-                    nf = nf,
-                    onProgressUpdate = { progressMessage = it },
-                    onConflict = { ConflictChoice.KEEP_DRIVE },
-                ) { error -> Log.e(TAG, "Upload error: $error") }
-                val result = manager.manualUpload()
-                docContent = result
-                if (result.startsWith("Successfully")) {
-                    loadLastSyncTime()
-                    onSuccess()
-                } else {
-                    errorMessage = "Upload failed. See report for details."
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Manual upload failed", e)
-                errorMessage = "Upload failed: ${e.message}"
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
-        }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) return
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(getApplication(), deviceId, SyncService.ACTION_MANUAL_UPLOAD)
     }
 
     fun repairDatabase(onSuccess: () -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Repairing..."
-        viewModelScope.launch {
-            try {
-                val manager = SyncManager(
-                    application = getApplication(),
-                    deviceId = deviceId,
-                    driveServiceHelper = helper,
-                    df = df,
-                    nf = nf,
-                    onProgressUpdate = { progressMessage = it },
-                    onConflict = { ConflictChoice.KEEP_DRIVE },
-                ) { error -> Log.e(TAG, "Repair error: $error") }
-                val result = manager.repairLocalDatabase()
-                docContent = result
-                if (result.contains("successfully")) {
-                    loadLastSyncTime()
-                    onSuccess()
-                } else {
-                    errorMessage = "Repair failed. See report for details."
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Repair error", e)
-                errorMessage = "Repair failed: ${e.message}"
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
-        }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) return
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(getApplication(), deviceId, SyncService.ACTION_REPAIR)
     }
 
     fun deleteBackup(meta: DriveFileMeta, onAuthError: (Exception) -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Deleting backup..."
-        val manager = SyncManager(
-            application = getApplication(),
-            deviceId = deviceId,
-            driveServiceHelper = helper,
-            df = df,
-            nf = nf,
-            onProgressUpdate = { progressMessage = it },
-            onConflict = { ConflictChoice.KEEP_DRIVE },
-            onSyncError = { error -> Log.e(TAG, "Delete error: $error") }
-        )
-
-        viewModelScope.launch {
-            try {
-                val result = manager.deleteBackup(meta)
-                docContent = result
-                availableBackups = availableBackups.filter { it.id != meta.id }
-            } catch (e: Exception) {
-                Log.e(TAG, "Delete failed", e)
-                onAuthError(e)
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) {
+            onAuthError(IllegalStateException("Drive not connected."))
+            return
         }
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(
+            getApplication(),
+            deviceId,
+            SyncService.ACTION_DELETE_BACKUP,
+            fileName = meta.name,
+            fileId = meta.id
+        )
     }
 
     fun clearBackups(onAuthError: (Exception) -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Deleting backups..."
-        val manager = SyncManager(
-            application = getApplication(),
-            deviceId = deviceId,
-            driveServiceHelper = helper,
-            df = df,
-            nf = nf,
-            onProgressUpdate = { progressMessage = it },
-            onConflict = { ConflictChoice.KEEP_DRIVE },
-            onSyncError = { error -> Log.e(TAG, "Clear backups error: $error") }
-        )
-
-        viewModelScope.launch {
-            try {
-                availableBackups.forEach { manager.deleteBackup(it) }
-                docContent = "All backups deleted from Google Drive."
-                availableBackups = emptyList()
-            } catch (e: Exception) {
-                Log.e(TAG, "Clear backups failed", e)
-                onAuthError(e)
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) {
+            onAuthError(IllegalStateException("Drive not connected."))
+            return
         }
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(getApplication(), deviceId, SyncService.ACTION_CLEAR_BACKUPS)
     }
 
     fun purgeOrphanPictures(onAuthError: (Exception) -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Scanning for orphan pictures on Google Drive..."
-        val manager = SyncManager(
-            application = getApplication(),
-            deviceId = deviceId,
-            driveServiceHelper = helper,
-            df = df,
-            nf = nf,
-            onProgressUpdate = { progressMessage = it },
-            onConflict = { ConflictChoice.KEEP_DRIVE },
-            onSyncError = { error -> Log.e(TAG, "Purge orphan pictures error: $error") }
-        )
-
-        viewModelScope.launch {
-            try {
-                val result = manager.purgeOrphanPicturesOnDrive()
-                docContent = result
-            } catch (e: Exception) {
-                Log.e(TAG, "Purge orphan pictures failed", e)
-                onAuthError(e)
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) {
+            onAuthError(IllegalStateException("Drive not connected."))
+            return
         }
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(getApplication(), deviceId, SyncService.ACTION_PURGE_ORPHANS)
     }
 
     fun loadDriveFilesDetails() {
-        val helper = driveServiceHelper ?: return
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper ?: return
         if (isLoading) return
         isLoading = true
         progressMessage = "Scanning files on Google Drive..."
@@ -388,7 +265,6 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                         }
 
                         if (picId != null) {
-                            // Check WorkOrderPictures
                             val wop = pictureDao.getWorkOrderPictureSync(picId)
                             if (wop != null && !wop.wopIsDeleted) {
                                 val wo = workOrderDao.getWorkOrderByIdAnySync(wop.wopWorkOrderId)
@@ -398,7 +274,6 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                                     "Work Order ID #${wop.wopWorkOrderId}"
                                 }
                             } else {
-                                // Check HistoryPictures
                                 val wohp = pictureDao.getHistoryPictureSync(picId)
                                 if (wohp != null && !wohp.wohpIsDeleted) {
                                     val hist =
@@ -413,7 +288,6 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                                         "History ID #${wohp.wohpHistoryId}"
                                     }
                                 } else {
-                                    // Check ExpensePictures
                                     val ep = pictureDao.getExpensePictureSync(picId)
                                     if (ep != null && !ep.epIsDeleted) {
                                         val exp =
@@ -455,6 +329,7 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
                 withContext(Dispatchers.Main) {
                     driveFilesList = items
+                    SyncStateHolder.setDriveFilesList(items)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load Drive file details", e)
@@ -472,14 +347,16 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteDriveFileItem(item: DriveFileItem, onAuthError: (Exception) -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper ?: return
         isLoading = true
         progressMessage = "Deleting ${item.name}..."
         viewModelScope.launch {
             try {
                 helper.deleteFile(item.id)
                 driveFilesList = driveFilesList.filter { it.id != item.id }
+                SyncStateHolder.setDriveFilesList(driveFilesList)
                 docContent = "Deleted ${item.name} from Google Drive."
+                SyncStateHolder.setDocContent(docContent)
             } catch (e: Exception) {
                 Log.e(TAG, "Delete file failed", e)
                 onAuthError(e)
@@ -492,37 +369,17 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
     fun autoCleanupDrivePhotos(onAuthError: (Exception) -> Unit) {
         if (isLoading) return
-        val helper = driveServiceHelper ?: return
-        isLoading = true
-        progressMessage = "Cleaning up Drive photos & checking integrity..."
-        val manager = SyncManager(
-            application = getApplication(),
-            deviceId = deviceId,
-            driveServiceHelper = helper,
-            df = df,
-            nf = nf,
-            onProgressUpdate = { progressMessage = it },
-            onConflict = { ConflictChoice.KEEP_DRIVE },
-            onSyncError = { error -> Log.e(TAG, "Auto cleanup photos error: $error") }
-        )
-
-        viewModelScope.launch {
-            try {
-                val result = manager.purgeOrphanPicturesOnDrive()
-                docContent = result
-                loadDriveFilesDetails()
-            } catch (e: Exception) {
-                Log.e(TAG, "Auto cleanup photos failed", e)
-                onAuthError(e)
-            } finally {
-                isLoading = false
-                progressMessage = null
-            }
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper
+        if (helper == null) {
+            onAuthError(IllegalStateException("Drive not connected."))
+            return
         }
+        SyncStateHolder.activeDriveServiceHelper = helper
+        SyncService.startSync(getApplication(), deviceId, SyncService.ACTION_AUTO_CLEANUP_PHOTOS)
     }
 
     suspend fun downloadPictureToCache(fileId: String, fileName: String): File? {
-        val helper = driveServiceHelper ?: return null
+        val helper = driveServiceHelper ?: SyncStateHolder.activeDriveServiceHelper ?: return null
         return withContext(Dispatchers.IO) {
             try {
                 val storageDir = File(getApplication<Application>().cacheDir, "pictures").apply {
@@ -551,13 +408,5 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
         if (kb < 1024) return "${kb.toInt()} KB"
         val mb = kb / 1024.0
         return String.format(java.util.Locale.getDefault(), "%.2f MB", mb)
-    }
-
-    private suspend fun showConflictDialogWrapper(info: ConflictInfo): ConflictChoice {
-        applyToAllChoice?.let { return it }
-        val deferred = CompletableDeferred<ConflictChoice>()
-        conflictDeferred = deferred
-        showConflictDialog = info
-        return deferred.await()
     }
 }
