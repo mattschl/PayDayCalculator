@@ -80,12 +80,12 @@ fun WorkOrderHistoryMaterialUpdateRoute(
         }",
         onDoneClick = {
             coroutineScope.launch {
-                val material = materialViewModel.getMaterialSync(mName)
+                val material = materialViewModel.getMaterialSync(mName.trim())
                 if (material != null) {
                     materialViewModel.updateWorkOrderHistoryMaterial(
                         materialHistory!!.workOrderHistoryMaterial.copy(
                             wohmMaterialId = material.materialId,
-                            wohmQuantity = qty.toDoubleOrNull() ?: 0.0,
+                            wohmQuantity = qty.trim().toDoubleOrNull() ?: 0.0,
                             wohmUpdateTime = df.getCurrentUTCTimeAsString()
                         )
                     )

@@ -370,15 +370,17 @@ private fun validate(
     valueMissingError: String,
     nf: NumberFunctions
 ): String? {
-    if (name.isBlank()) {
+    val trimmedName = name.trim()
+    val trimmedValue = valueString.trim()
+    if (trimmedName.isBlank()) {
         return nameMissingError
     }
-    if (nf.getDoubleFromDollarOrPercentString(valueString) == 0.0) {
+    if (nf.getDoubleFromDollarOrPercentString(trimmedValue) == 0.0) {
         return valueMissingError
     }
 
     for (extra in existingExtras) {
-        if (extra.wdeName == name.trim() && extra.workDateExtraId != currentExtra?.workDateExtraId) {
+        if (extra.wdeName == trimmedName && extra.workDateExtraId != currentExtra?.workDateExtraId) {
             return nameExistsError
         }
     }

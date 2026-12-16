@@ -215,27 +215,31 @@ fun WorkOrderHistoryExpenseDialog(
 
                     TextButton(
                         onClick = {
+                            val trimmedType = expenseType.trim()
+                            val trimmedSupplier = supplier.trim()
+                            val trimmedInvoiceNo = invoiceNo.trim()
+                            val trimmedAmount = amount.trim()
                             if (expense == null) {
                                 onAddExpense(
                                     activeExpenseId,
-                                    expenseType,
-                                    supplier,
-                                    invoiceNo,
-                                    amount
+                                    trimmedType,
+                                    trimmedSupplier,
+                                    trimmedInvoiceNo,
+                                    trimmedAmount
                                 )
                             } else {
                                 onUpdateExpense(
                                     expense.copy(
-                                        woheType = expenseType,
-                                        woheSupplier = supplier,
-                                        woheInvoiceNo = invoiceNo,
+                                        woheType = trimmedType,
+                                        woheSupplier = trimmedSupplier,
+                                        woheInvoiceNo = trimmedInvoiceNo,
                                         woheAmount = amountValue ?: 0.0
                                     )
                                 )
                             }
                             onDismissRequest()
                         },
-                        enabled = expenseType.isNotBlank() && amount.isNotBlank() &&
+                        enabled = expenseType.trim().isNotBlank() && amount.trim().isNotBlank() &&
                                 amountValue != null && amountValue != 0.0
                     ) {
                         Text(

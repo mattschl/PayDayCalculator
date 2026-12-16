@@ -52,8 +52,8 @@ fun WorkOrderHistoryWorkPerformedUpdateRoute(
         areaSuggestions = areaSuggestions,
         onUpdate = { wpDescription, areaName, note ->
             coroutineScope.launch {
-                val wp = workPerformedViewModel.getWorkPerformedSync(wpDescription)
-                val a = areaViewModel.getOrCreateArea(areaName)
+                val wp = workPerformedViewModel.getWorkPerformedSync(wpDescription.trim())
+                val a = areaViewModel.getOrCreateArea(areaName.trim())
 
                 workPerformedHistory?.let { current ->
                     if (wp != null) {
@@ -61,7 +61,7 @@ fun WorkOrderHistoryWorkPerformedUpdateRoute(
                             current.workOrderHistoryWorkPerformed.copy(
                                 wowpWorkPerformedId = wp.workPerformedId,
                                 wowpAreaId = a?.areaId,
-                                wowpNote = note,
+                                wowpNote = note?.trim(),
                                 wowpUpdateTime = df.getCurrentUTCTimeAsString()
                             )
                         )

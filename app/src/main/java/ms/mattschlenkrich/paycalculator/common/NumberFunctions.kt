@@ -12,11 +12,8 @@ class NumberFunctions {
     private val numberDisplay: NumberFormat = NumberFormat.getNumberInstance(Locale.CANADA)
 
     fun getDoubleFromDollars(dollars: String): Double {
-        return if (dollars != "") {
-            dollars.trim().replace("$", "").replace(",", "").toDouble()
-        } else {
-            0.0
-        }
+        val trimmed = dollars.trim().replace("$", "").replace(",", "")
+        return trimmed.toDoubleOrNull() ?: 0.0
     }
 
     fun displayDollars(num: Double): String {
@@ -34,7 +31,8 @@ class NumberFunctions {
     }
 
     fun getDoubleFromPercentString(percent: String): Double {
-        return percent.trim().replace("%", "").toDouble() / 100
+        val trimmed = percent.trim().replace("%", "")
+        return (trimmed.toDoubleOrNull() ?: 0.0) / 100.0
     }
 
     fun getPercentStringFromDouble(num: Double): String {
@@ -43,13 +41,14 @@ class NumberFunctions {
     }
 
     fun getDoubleFromDollarOrPercentString(numString: String?): Double {
-        if (numString == null) return 0.0
-        return if (numString.contains("%")) {
-            getDoubleFromPercentString(numString)
-        } else if (numString.contains("$")) {
-            getDoubleFromDollars(numString)
+        if (numString.isNullOrBlank()) return 0.0
+        val trimmed = numString.trim()
+        return if (trimmed.contains("%")) {
+            getDoubleFromPercentString(trimmed)
+        } else if (trimmed.contains("$")) {
+            getDoubleFromDollars(trimmed)
         } else {
-            numString.toDouble()
+            trimmed.toDoubleOrNull() ?: 0.0
         }
     }
 

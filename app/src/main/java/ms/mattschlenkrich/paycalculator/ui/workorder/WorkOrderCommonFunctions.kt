@@ -7,13 +7,13 @@ fun validateWorkOrder(
     address: String,
     description: String
 ): Int? {
-    if (woNumber.isBlank()) {
+    if (woNumber.trim().isBlank()) {
         return R.string.the_work_order_must_have_a_number
     }
-    if (address.isBlank()) {
+    if (address.trim().isBlank()) {
         return R.string.the_work_order_must_have_an_address
     }
-    if (description.isBlank()) {
+    if (description.trim().isBlank()) {
         return R.string.the_work_order_must_have_a_description
     }
     return null

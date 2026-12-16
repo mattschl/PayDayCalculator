@@ -73,9 +73,10 @@ fun DisableProtectionDialog(
                     Text("Cancel")
                 }
                 TextButton(onClick = {
-                    val result = onPasswordVerify(disablePasswordInput)
+                    val pInput = disablePasswordInput.trim()
+                    val result = onPasswordVerify(pInput)
                     if (result == AuthResult.SUCCESS_CUSTOM || result == AuthResult.SUCCESS_MASTER) {
-                        onConfirm(disablePasswordInput)
+                        onConfirm(pInput)
                     } else {
                         disablePasswordError = "Incorrect Password"
                     }

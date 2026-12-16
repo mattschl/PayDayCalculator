@@ -12,14 +12,17 @@ fun validateEmployer(
     frequency: String,
     midMonthDate: String
 ): Int? {
-    if (name.isBlank()) {
+    val trimmedName = name.trim()
+    val trimmedDaysBefore = daysBefore.trim()
+    val trimmedMidMonth = midMonthDate.trim()
+    if (trimmedName.isBlank()) {
         return ms.mattschlenkrich.paycalculator.R.string.the_employer_must_have_a_name
     }
-    if (daysBefore.isBlank() || daysBefore.toIntOrNull() == null) {
+    if (trimmedDaysBefore.isBlank() || trimmedDaysBefore.toIntOrNull() == null) {
         return ms.mattschlenkrich.paycalculator.R.string.the_number_of_days_before_the_pay_day_is_required
     }
     if (frequency == PayDayFrequencies.SEMI_MONTHLY.toString() &&
-        (midMonthDate.isBlank() || midMonthDate.toIntOrNull() == null || midMonthDate.toInt() == 0)
+        (trimmedMidMonth.isBlank() || trimmedMidMonth.toIntOrNull() == null || trimmedMidMonth.toInt() == 0)
     ) {
         return ms.mattschlenkrich.paycalculator.R.string.for_semi_monthly_pay_days_there_needs_to_be_a_mid_month_pay_day
     }
@@ -43,9 +46,9 @@ fun getCurrentEmployer(
         frequency,
         startDate,
         dayOfWeek,
-        daysBefore.toIntOrNull() ?: 0,
-        midMonthDate.toIntOrNull() ?: 0,
-        mainMonthDate.toIntOrNull() ?: 0,
+        daysBefore.trim().toIntOrNull() ?: 0,
+        midMonthDate.trim().toIntOrNull() ?: 0,
+        mainMonthDate.trim().toIntOrNull() ?: 0,
         false,
         df.getCurrentUTCTimeAsString()
     )

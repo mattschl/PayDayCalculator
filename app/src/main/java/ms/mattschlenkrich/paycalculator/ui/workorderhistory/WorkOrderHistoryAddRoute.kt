@@ -125,7 +125,8 @@ fun WorkOrderHistoryAddRoute(
         },
         onDone = { number, reg, ot, dbl, nt, _ ->
             if (!isSaving) {
-                val wo = workOrderList.find { it.woNumber == number }
+                val trimmedNumber = number.trim()
+                val wo = workOrderList.find { it.woNumber == trimmedNumber }
                 if (wo != null) {
                     isSaving = true
                     coroutineScope.launch {
@@ -134,10 +135,10 @@ fun WorkOrderHistoryAddRoute(
                                 nf.generateRandomIdAsLong(),
                                 wo.workOrderId,
                                 workDate.workDateId,
-                                reg.toDoubleOrNull() ?: 0.0,
-                                ot.toDoubleOrNull() ?: 0.0,
-                                dbl.toDoubleOrNull() ?: 0.0,
-                                nt,
+                                reg.trim().toDoubleOrNull() ?: 0.0,
+                                ot.trim().toDoubleOrNull() ?: 0.0,
+                                dbl.trim().toDoubleOrNull() ?: 0.0,
+                                nt.trim(),
                                 false,
                                 df.getCurrentUTCTimeAsString()
                             )
@@ -158,7 +159,8 @@ fun WorkOrderHistoryAddRoute(
         },
         onAddTime = { number, reg, ot, dbl, nt, _ ->
             if (!isSaving) {
-                val wo = workOrderList.find { it.woNumber == number }
+                val trimmedNumber = number.trim()
+                val wo = workOrderList.find { it.woNumber == trimmedNumber }
                 if (wo != null) {
                     isSaving = true
                     coroutineScope.launch {
@@ -168,10 +170,10 @@ fun WorkOrderHistoryAddRoute(
                                 historyId,
                                 wo.workOrderId,
                                 workDate.workDateId,
-                                reg.toDoubleOrNull() ?: 0.0,
-                                ot.toDoubleOrNull() ?: 0.0,
-                                dbl.toDoubleOrNull() ?: 0.0,
-                                nt,
+                                reg.trim().toDoubleOrNull() ?: 0.0,
+                                ot.trim().toDoubleOrNull() ?: 0.0,
+                                dbl.trim().toDoubleOrNull() ?: 0.0,
+                                nt.trim(),
                                 false,
                                 df.getCurrentUTCTimeAsString()
                             )

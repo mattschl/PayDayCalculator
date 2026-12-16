@@ -474,9 +474,17 @@ fun WorkOrderHistoryUpdateRoute(
                 isSaving = true
                 coroutineScope.launch {
                     try {
-                        if (workPerformed.isNotBlank()) {
-                            val wp = workPerformedViewModel.getOrCreateWorkPerformed(workPerformed)
-                            val a = areaViewModel.getOrCreateArea(area)
+                        val trimmedWp = workPerformed.trim()
+                        val trimmedArea = area.trim()
+                        val trimmedWpNote = workPerformedNote.trim()
+                        val trimmedMatName = materialName.trim()
+                        val trimmedMatQty = materialQty.trim()
+                        val trimmedWoNum = workOrderNumber.trim()
+                        val trimmedNote = note.trim()
+
+                        if (trimmedWp.isNotBlank()) {
+                            val wp = workPerformedViewModel.getOrCreateWorkPerformed(trimmedWp)
+                            val a = areaViewModel.getOrCreateArea(trimmedArea)
                             wp?.let { nonNullWp ->
                                 workPerformedViewModel.insertWorkOrderHistoryWorkPerformed(
                                     WorkOrderHistoryWorkPerformed(
@@ -484,7 +492,7 @@ fun WorkOrderHistoryUpdateRoute(
                                         history.woHistoryId,
                                         nonNullWp.workPerformedId,
                                         a?.areaId,
-                                        workPerformedNote,
+                                        trimmedWpNote,
                                         workPerformedActualList.size + 1,
                                         wowpIsDeleted = false,
                                         df.getCurrentUTCTimeAsString()
@@ -492,15 +500,15 @@ fun WorkOrderHistoryUpdateRoute(
                                 )
                             }
                         }
-                        if (materialName.isNotBlank()) {
-                            val m = materialViewModel.getOrCreateMaterial(materialName)
+                        if (trimmedMatName.isNotBlank()) {
+                            val m = materialViewModel.getOrCreateMaterial(trimmedMatName)
                             if (m != null) {
                                 materialViewModel.insertWorkOrderHistoryMaterial(
                                     WorkOrderHistoryMaterial(
                                         nf.generateRandomIdAsLong(),
                                         history.woHistoryId,
                                         m.materialId,
-                                        materialQty.toDoubleOrNull() ?: 1.0,
+                                        trimmedMatQty.toDoubleOrNull() ?: 1.0,
                                         materialActualList.size + 1,
                                         wohmIsDeleted = false,
                                         df.getCurrentUTCTimeAsString()
@@ -509,17 +517,17 @@ fun WorkOrderHistoryUpdateRoute(
                             }
                         }
                         val wo = workOrderViewModel.findWorkOrder(
-                            workOrderNumber,
+                            trimmedWoNum,
                             employer.employerId
                         )
                         if (wo != null) {
                             workOrderViewModel.updateWorkOrderHistory(
                                 history.copy(
                                     woHistoryWorkOrderId = wo.workOrderId,
-                                    woHistoryRegHours = regHours.toDoubleOrNull() ?: 0.0,
-                                    woHistoryOtHours = otHours.toDoubleOrNull() ?: 0.0,
-                                    woHistoryDblOtHours = dblOtHours.toDoubleOrNull() ?: 0.0,
-                                    woHistoryNote = note,
+                                    woHistoryRegHours = regHours.trim().toDoubleOrNull() ?: 0.0,
+                                    woHistoryOtHours = otHours.trim().toDoubleOrNull() ?: 0.0,
+                                    woHistoryDblOtHours = dblOtHours.trim().toDoubleOrNull() ?: 0.0,
+                                    woHistoryNote = trimmedNote,
                                     woHistoryUpdateTime = df.getCurrentUTCTimeAsString()
                                 )
                             )

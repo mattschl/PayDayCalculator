@@ -75,18 +75,14 @@ fun WorkOrderHistoryExpenseRoute(
         supplierSuggestions = supplierSuggestions,
         onSaveExpense = { type, supplier, invoiceNo, amount ->
             val now = df.getCurrentUTCTimeAsString()
-            val amtValue = try {
-                nf.getDoubleFromDollars(amount)
-            } catch (_: Exception) {
-                0.0
-            }
+            val amtValue = nf.getDoubleFromDollars(amount.trim())
             coroutineScope.launch {
                 val expense = WorkOrderHistoryExpense(
                     woHistoryExpenseId = activeExpenseId,
                     woheHistoryId = history.woHistoryId,
-                    woheType = type,
-                    woheSupplier = supplier,
-                    woheInvoiceNo = invoiceNo,
+                    woheType = type.trim(),
+                    woheSupplier = supplier.trim(),
+                    woheInvoiceNo = invoiceNo.trim(),
                     woheAmount = amtValue,
                     woheIsDeleted = false,
                     woheUpdateTime = now

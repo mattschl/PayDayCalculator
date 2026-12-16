@@ -74,7 +74,8 @@ fun EmployerPayRateRoute(
         selectedFrequency = selectedFrequency,
         onFrequencySelected = { selectedFrequency = it },
         onSaveClick = {
-            if (wage.isBlank() || nf.getDoubleFromDollars(wage) == 0.0) {
+            val trimmedWage = wage.trim()
+            if (trimmedWage.isBlank() || nf.getDoubleFromDollars(trimmedWage) == 0.0) {
                 Toast.makeText(
                     context, R.string.there_has_to_be_a_wage_to_save,
                     Toast.LENGTH_LONG
@@ -84,7 +85,7 @@ fun EmployerPayRateRoute(
                     val payRate = if (isUpdate) {
                         initialPayRate!!.copy(
                             eprEffectiveDate = effectiveDate,
-                            eprPayRate = nf.getDoubleFromDollars(wage),
+                            eprPayRate = nf.getDoubleFromDollars(trimmedWage),
                             eprPerPeriod = selectedFrequency.ordinal,
                             eprUpdateTime = df.getCurrentUTCTimeAsString()
                         )
@@ -94,7 +95,7 @@ fun EmployerPayRateRoute(
                             employer.employerId,
                             effectiveDate,
                             selectedFrequency.ordinal,
-                            nf.getDoubleFromDollars(wage),
+                            nf.getDoubleFromDollars(trimmedWage),
                             false,
                             df.getCurrentUTCTimeAsString()
                         )

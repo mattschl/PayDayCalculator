@@ -81,12 +81,14 @@ fun AuthenticationScreen(
                 horizontalArrangement = Arrangement.End
             ) {
                 TextButton(onClick = {
-                    if (newPassword.isBlank()) {
+                    val trimmedNew = newPassword.trim()
+                    val trimmedConfirm = confirmPassword.trim()
+                    if (trimmedNew.isBlank()) {
                         resetError = "Password cannot be empty"
-                    } else if (newPassword != confirmPassword) {
+                    } else if (trimmedNew != trimmedConfirm) {
                         resetError = "Passwords do not match"
                     } else {
-                        onPasswordSet(newPassword)
+                        onPasswordSet(trimmedNew)
                         onAuthenticated()
                         showResetDialog = false
                     }
@@ -138,7 +140,7 @@ fun AuthenticationScreen(
 
             Button(
                 onClick = {
-                    val result = onPasswordVerify(passwordInput)
+                    val result = onPasswordVerify(passwordInput.trim())
                     when (result) {
                         AuthResult.SUCCESS_CUSTOM -> {
                             failedAttempts = 0

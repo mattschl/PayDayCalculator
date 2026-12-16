@@ -75,12 +75,14 @@ fun PasswordDialog(
                     Text("Cancel")
                 }
                 TextButton(onClick = {
-                    if (passwordInput.isBlank()) {
+                    val pInput = passwordInput.trim()
+                    val pConfirm = confirmPasswordInput.trim()
+                    if (pInput.isBlank()) {
                         passwordError = "Password cannot be empty"
-                    } else if (passwordInput != confirmPasswordInput) {
+                    } else if (pInput != pConfirm) {
                         passwordError = "Passwords do not match"
                     } else {
-                        onPasswordSet(passwordInput)
+                        onPasswordSet(pInput)
                     }
                 }) {
                     Text("Save")
