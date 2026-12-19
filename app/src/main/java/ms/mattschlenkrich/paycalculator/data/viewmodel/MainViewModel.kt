@@ -341,6 +341,7 @@ class MainViewModel(
 
     fun checkSyncWarningStatus(deviceId: Long, syncWarningDays: Int) {
         if (hasPromptedSyncWarningInSession.value) return
+        if (syncWarningDays <= 0) return
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 val appDb = ms.mattschlenkrich.paycalculator.data.PayDatabase(getApplication())

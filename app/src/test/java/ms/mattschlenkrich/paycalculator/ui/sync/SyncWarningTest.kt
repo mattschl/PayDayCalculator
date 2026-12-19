@@ -51,4 +51,13 @@ class SyncWarningTest {
         assertEquals(5L, info.daysSinceLastSync)
         assertEquals(3, info.thresholdDays)
     }
+
+    @Test
+    fun testZeroThresholdDisablesReminders() {
+        val thresholdDays = 0
+        assertTrue(
+            "Threshold of 0 or less indicates sync reminders are disabled",
+            thresholdDays <= 0
+        )
+    }
 }

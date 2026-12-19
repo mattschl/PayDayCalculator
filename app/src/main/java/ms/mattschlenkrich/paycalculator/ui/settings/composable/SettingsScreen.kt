@@ -210,12 +210,19 @@ fun SettingsScreen(
                 onValueChange = {
                     syncDaysText = it
                     it.toIntOrNull()?.let { days ->
-                        if (days >= 1) {
+                        if (days >= 0) {
                             onSyncWarningDaysChange(days)
                         }
                     }
                 },
-                label = { Text("Days without sync before modal warning") },
+                label = {
+                    Text(
+                        if (syncWarningDays <= 0)
+                            "Sync reminders disabled (0 = Never)"
+                        else
+                            "Days without sync before modal warning (0 = Never)"
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
