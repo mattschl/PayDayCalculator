@@ -47,6 +47,16 @@ object SyncStateHolder {
         }
     }
 
+    fun resetSyncState() {
+        _syncPerformed.value = false
+        _errorMessage.value = null
+        _progressMessage.value = null
+        _isSyncing.value = false
+        _showConflictDialog.value = null
+        conflictDeferred = null
+        applyToAllChoice = null
+    }
+
     fun setProgressMessage(message: String?) {
         _progressMessage.value = message
     }

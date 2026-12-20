@@ -13,6 +13,7 @@ fun MaterialViewScreen(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onMaterialClick: (Material) -> Unit,
+    onAddMaterialClick: (() -> Unit)? = null,
     minColumnWidth: Int = DEFAULT_MIN_COLUMN_WIDTH
 ) {
     val nf = NumberFunctions()
@@ -21,6 +22,7 @@ fun MaterialViewScreen(
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
         onItemClick = onMaterialClick,
+        onAddClick = onAddMaterialClick,
         noItemsMessageRes = R.string.no_materials_to_view,
         itemContent = { item, onClick, index ->
             MaterialItem(item, nf, onClick, index)

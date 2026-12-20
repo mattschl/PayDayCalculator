@@ -2,14 +2,11 @@ package ms.mattschlenkrich.paycalculator.ui.material.composable
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -25,11 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,12 +33,12 @@ import androidx.compose.ui.unit.dp
 import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
+import ms.mattschlenkrich.paycalculator.common.worker.PictureAttachmentManager
+import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialCostHistory
 import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import ms.mattschlenkrich.paycalculator.ui.components.DecimalOutlinedTextField
 import ms.mattschlenkrich.paycalculator.ui.components.ELEMENT_SPACING
-import ms.mattschlenkrich.paycalculator.ui.components.FullScreenImageDialog
-import ms.mattschlenkrich.paycalculator.ui.components.PictureThumbnail
 import ms.mattschlenkrich.paycalculator.ui.components.SCREEN_PADDING_HORIZONTAL
 import ms.mattschlenkrich.paycalculator.ui.components.SCREEN_PADDING_VERTICAL
 import ms.mattschlenkrich.paycalculator.ui.components.SelectAllOutlinedTextField
@@ -69,7 +62,12 @@ fun MaterialUpdateScreen(
     pictures: List<PictureItem> = emptyList(),
     costHistoryList: List<MaterialCostHistory> = emptyList(),
     onAddCostHistoryClick: () -> Unit = {},
-    onDeleteCostHistoryClick: (MaterialCostHistory) -> Unit = {}
+    onDeleteCostHistoryClick: (MaterialCostHistory) -> Unit = {},
+    onPictureTaken: (File) -> Unit = {},
+    onDeletePicture: (PictureItem) -> Unit = {},
+    onDownloadPicture: (suspend (PictureItem) -> Unit) = {},
+    onManagePictureMaterials: ((PictureItem) -> Unit)? = null,
+    attachedMaterialsForPicture: ((PictureItem) -> List<Material>)? = null,
 ) {
     val context = LocalContext.current
     val df = remember { DateFunctions() }
@@ -214,63 +212,15 @@ fun MaterialUpdateScreen(
                 }
             }
 
-            if (pictures.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.pictures),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                var selectedImageIndex by remember { mutableStateOf<Int?>(null) }
-                var downloadRefreshTrigger by remember { mutableIntStateOf(0) }
-
-                LazyRow(
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    itemsIndexed(
-                        items = pictures,
-                        key = { _, pic: PictureItem -> pic.pictureId }
-                    ) { index, pic ->
-                        val displayFile = remember(pic.pictureId, downloadRefreshTrigger) {
-                            val dirs = listOf(
-                                File(context.cacheDir, "pictures"),
-                                File(context.filesDir, "pictures")
-                            )
-                            val extensions = listOf("webp", "jpg", "jpeg", "png")
-
-                            val foundFull = dirs.flatMap { dir ->
-                                extensions.map { ext -> File(dir, "pic_${pic.pictureId}.$ext") }
-                            }.firstOrNull { (it.exists()) && (it.length() > 0L) }
-
-                            val foundThumb = dirs.flatMap { dir ->
-                                extensions.map { ext -> File(dir, "thumb_${pic.pictureId}.$ext") }
-                            }.firstOrNull { (it.exists()) && (it.length() > 0L) }
-
-                            foundFull ?: foundThumb
-                        }
-
-                        PictureThumbnail(
-                            picture = pic,
-                            imageFile = displayFile,
-                            isDownloading = false,
-                            onClick = {
-                                selectedImageIndex = index
-                            },
-                            onDelete = {}
-                        )
-                    }
-                }
-
-                selectedImageIndex?.let { index ->
-                    FullScreenImageDialog(
-                        pictures = pictures,
-                        initialIndex = index,
-                        onDelete = {},
-                        onDismiss = { selectedImageIndex = null }
-                    )
-                }
-            }
+            PictureAttachmentManager(
+                pictures = pictures,
+                onPictureTaken = onPictureTaken,
+                onDeletePicture = onDeletePicture,
+                onDownloadPicture = onDownloadPicture,
+                onManagePictureMaterials = onManagePictureMaterials,
+                attachedMaterialsForPicture = attachedMaterialsForPicture,
+                modifier = Modifier.padding(top = 8.dp)
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

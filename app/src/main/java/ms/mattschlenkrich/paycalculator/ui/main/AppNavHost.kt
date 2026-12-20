@@ -386,6 +386,7 @@ fun AppNavHost(
             MaterialUpdateRoute(
                 mainViewModel,
                 materialViewModel,
+                workOrderViewModel,
                 navController
             )
         }
@@ -393,6 +394,7 @@ fun AppNavHost(
             MaterialAddRoute(
                 mainViewModel,
                 materialViewModel,
+                workOrderViewModel,
                 navController
             )
         }
@@ -465,6 +467,7 @@ fun AppNavHost(
             WorkOrderHistoryExpenseRoute(
                 mainViewModel,
                 workOrderViewModel,
+                materialViewModel,
                 navController,
                 isUpdate = false
             )
@@ -473,6 +476,7 @@ fun AppNavHost(
             WorkOrderHistoryExpenseRoute(
                 mainViewModel,
                 workOrderViewModel,
+                materialViewModel,
                 navController,
                 isUpdate = true
             )

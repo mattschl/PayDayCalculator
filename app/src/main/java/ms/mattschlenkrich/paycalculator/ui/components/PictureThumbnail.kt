@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +42,7 @@ fun PictureThumbnail(
     picture: PictureItem,
     imageFile: File?,
     isDownloading: Boolean = false,
+    onManageMaterials: (() -> Unit)? = null,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -130,6 +132,23 @@ fun PictureThumbnail(
                         text = stringResource(R.string.label_link_error),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            if (onManageMaterials != null) {
+                IconButton(
+                    onClick = onManageMaterials,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .background(Color.White.copy(alpha = 0.5f))
+                        .size(24.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Sell,
+                        contentDescription = "Attach Material",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

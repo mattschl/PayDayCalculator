@@ -36,6 +36,9 @@ fun MaterialViewRoute(
             mainViewModel.setMaterial(material)
             navController.navigate(Screen.MaterialUpdate.route)
         },
+        onAddMaterialClick = {
+            navController.navigate(Screen.MaterialAdd.route)
+        },
         minColumnWidth = minColumnWidth
     )
 }

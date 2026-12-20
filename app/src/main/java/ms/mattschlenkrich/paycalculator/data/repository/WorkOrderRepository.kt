@@ -4,6 +4,7 @@ import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.TimeWorkedTypes
 import ms.mattschlenkrich.paycalculator.data.PayDatabase
 import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrder
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistory
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryExpense
@@ -350,4 +351,20 @@ class WorkOrderRepository(db: PayDatabase) {
 
     suspend fun deleteExpensePictureById(pictureId: Long, updateTime: String) =
         workOrderPictureDao.deleteExpensePictureById(pictureId, updateTime)
+
+    suspend fun insertMaterialPictureJunction(junction: MaterialPictureJunction) =
+        workOrderPictureDao.insertMaterialPictureJunction(junction)
+
+    suspend fun deleteMaterialPictureJunction(
+        materialId: Long,
+        pictureId: Long,
+        updateTime: String
+    ) =
+        workOrderPictureDao.deleteMaterialPictureJunction(materialId, pictureId, updateTime)
+
+    fun getMaterialsForPicture(pictureId: Long) =
+        workOrderPictureDao.getMaterialsForPicture(pictureId)
+
+    suspend fun getMaterialsForPictureSync(pictureId: Long) =
+        workOrderPictureDao.getMaterialsForPictureSync(pictureId)
 }

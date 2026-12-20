@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
@@ -14,9 +16,13 @@ import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
 import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryExpense
+import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MainViewModel
+import ms.mattschlenkrich.paycalculator.data.viewmodel.MaterialViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.WorkOrderViewModel
+import ms.mattschlenkrich.paycalculator.ui.components.MaterialPictureAttachmentDialog
 import ms.mattschlenkrich.paycalculator.ui.workorderhistory.composable.WorkOrderHistoryExpenseScreen
 import java.io.File
 
@@ -24,6 +30,7 @@ import java.io.File
 fun WorkOrderHistoryExpenseRoute(
     mainViewModel: MainViewModel,
     workOrderViewModel: WorkOrderViewModel,
+    materialViewModel: MaterialViewModel,
     navController: NavController,
     isUpdate: Boolean
 ) {
@@ -48,6 +55,15 @@ fun WorkOrderHistoryExpenseRoute(
         .observeAsState(emptyList())
     val supplierSuggestions by workOrderViewModel.getExpenseSuppliers()
         .observeAsState(emptyList())
+
+    val allMaterials by materialViewModel.getMaterialsList().observeAsState(emptyList())
+    var selectedPictureForMaterials by remember { mutableStateOf<PictureItem?>(null) }
+    val attachedMaterials by if (selectedPictureForMaterials != null) {
+        workOrderViewModel.getMaterialsForPicture(selectedPictureForMaterials!!.pictureId)
+            .observeAsState(emptyList())
+    } else {
+        remember { mutableStateOf(emptyList()) }
+    }
 
     LaunchedEffect(expensePictures) {
         val helper = mainViewModel.getOrInitializeDriveService(context) ?: return@LaunchedEffect
@@ -220,6 +236,63 @@ fun WorkOrderHistoryExpenseRoute(
                 )
             } else {
                 Toast.makeText(context, R.string.msg_drive_not_connected, Toast.LENGTH_LONG).show()
+            }
+        },
+        onManagePictureMaterials = { picture ->
+            selectedPictureForMaterials = picture
+        },
+        attachedMaterialsForPicture = { pic ->
+            if (pic.pictureId == selectedPictureForMaterials?.pictureId) attachedMaterials else emptyList()
+        }
+    )
+
+    MaterialPictureAttachmentDialog(
+        showDialog = selectedPictureForMaterials != null,
+        onDismissRequest = { selectedPictureForMaterials = null },
+        picture = selectedPictureForMaterials,
+        attachedMaterials = attachedMaterials,
+        allMaterials = allMaterials,
+        onAddMaterialLink = { material ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                selectedPictureForMaterials?.let { pic ->
+                    workOrderViewModel.insertMaterialPictureJunction(
+                        MaterialPictureJunction(
+                            mpjMaterialId = material.materialId,
+                            mpjPictureId = pic.pictureId,
+                            mpjUpdateTime = now
+                        )
+                    )
+                }
+            }
+        },
+        onAddNewMaterialAndLink = { materialName ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                val newMaterial = materialViewModel.getOrCreateMaterial(materialName)
+                if (newMaterial != null) {
+                    selectedPictureForMaterials?.let { pic ->
+                        workOrderViewModel.insertMaterialPictureJunction(
+                            MaterialPictureJunction(
+                                mpjMaterialId = newMaterial.materialId,
+                                mpjPictureId = pic.pictureId,
+                                mpjUpdateTime = now
+                            )
+                        )
+                    }
+                }
+            }
+        },
+        onRemoveMaterialLink = { material ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                selectedPictureForMaterials?.let { pic ->
+                    workOrderViewModel.deleteMaterialPictureJunction(
+                        material.materialId,
+                        pic.pictureId,
+                        now
+                    )
+                }
             }
         }
     )

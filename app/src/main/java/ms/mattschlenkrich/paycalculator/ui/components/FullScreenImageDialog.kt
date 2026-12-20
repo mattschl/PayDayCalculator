@@ -3,6 +3,8 @@ package ms.mattschlenkrich.paycalculator.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +14,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Sell
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ms.mattschlenkrich.paycalculator.R
+import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import java.io.File
 
@@ -49,13 +54,16 @@ import java.io.File
 //    )
 //}
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FullScreenImageDialog(
     pictures: List<PictureItem>,
     initialIndex: Int,
     onDelete: (PictureItem) -> Unit,
     onDismiss: () -> Unit,
-    onDownloadPicture: (suspend (PictureItem) -> Unit)? = null
+    onDownloadPicture: (suspend (PictureItem) -> Unit)? = null,
+    onManagePictureMaterials: ((PictureItem) -> Unit)? = null,
+    attachedMaterialsForPicture: ((PictureItem) -> List<Material>)? = null,
 ) {
     if (pictures.isEmpty()) return
 
@@ -128,7 +136,7 @@ fun FullScreenImageDialog(
                 )
             }
 
-            // Top Bar with Page Counter & Delete Action
+            // Top Bar with Page Counter & Actions
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -149,19 +157,65 @@ fun FullScreenImageDialog(
                     )
                 }
 
-                IconButton(
-                    onClick = { onDelete(currentPic) },
-                    modifier = Modifier
-                        .background(
-                            Color.Black.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(12.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onManagePictureMaterials != null) {
+                        IconButton(
+                            onClick = { onManagePictureMaterials(currentPic) },
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .background(
+                                    Color.Black.copy(alpha = 0.6f),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                        ) {
+                            Icon(
+                                Icons.Default.Sell,
+                                contentDescription = "Attach Material",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { onDelete(currentPic) },
+                        modifier = Modifier
+                            .background(
+                                Color.Black.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.delete_picture),
+                            tint = Color.Red
                         )
-                ) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.delete_picture),
-                        tint = Color.Red
-                    )
+                    }
+                }
+            }
+
+            if (attachedMaterialsForPicture != null) {
+                val currentMaterials = attachedMaterialsForPicture(currentPic)
+                if (currentMaterials.isNotEmpty()) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 24.dp, start = 16.dp, end = 16.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.Black.copy(alpha = 0.7f)
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            currentMaterials.forEach { mat ->
+                                AssistChip(
+                                    onClick = { onManagePictureMaterials?.invoke(currentPic) },
+                                    label = { Text(mat.mName) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -95,6 +95,7 @@ class SyncActivity : ComponentActivity() {
 
         val deviceId = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getLong(DEVICE_ID, 0L)
         syncViewModel.deviceId = deviceId
+        syncViewModel.resetSyncState()
 
         settings.driveAccount?.let {
             initializeDriveService(it)
@@ -105,6 +106,7 @@ class SyncActivity : ComponentActivity() {
 
             LaunchedEffect(syncViewModel.syncPerformed) {
                 if (syncViewModel.syncPerformed) {
+                    syncViewModel.resetSyncState()
                     Toast.makeText(
                         this@SyncActivity,
                         getString(R.string.msg_data_refreshed_from_sync),

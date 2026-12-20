@@ -91,6 +91,15 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
         showConflictDialog = null
     }
 
+    fun resetSyncState() {
+        syncPerformed = false
+        errorMessage = null
+        progressMessage = null
+        isLoading = false
+        showConflictDialog = null
+        SyncStateHolder.resetSyncState()
+    }
+
     fun disconnect() {
         driveServiceHelper = null
         SyncStateHolder.activeDriveServiceHelper = null

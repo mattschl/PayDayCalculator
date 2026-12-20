@@ -37,6 +37,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
+import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import ms.mattschlenkrich.paycalculator.ui.components.FullScreenImageDialog
 import ms.mattschlenkrich.paycalculator.ui.components.PictureThumbnail
@@ -48,6 +49,8 @@ fun PictureAttachmentManager(
     onPictureTaken: (File) -> Unit,
     onDeletePicture: (PictureItem) -> Unit,
     onDownloadPicture: suspend (PictureItem) -> Unit,
+    onManagePictureMaterials: ((PictureItem) -> Unit)? = null,
+    attachedMaterialsForPicture: ((PictureItem) -> List<Material>)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -154,6 +157,9 @@ fun PictureAttachmentManager(
                         picture = pic,
                         imageFile = displayFile,
                         isDownloading = isDownloading,
+                        onManageMaterials = if (onManagePictureMaterials != null) {
+                            { onManagePictureMaterials(pic) }
+                        } else null,
                         onClick = {
                             if (fullFile != null || thumbFile != null) {
                                 fullImageIndex = index
@@ -238,7 +244,9 @@ fun PictureAttachmentManager(
                 pictureToDelete = pic
             },
             onDismiss = { fullImageIndex = null },
-            onDownloadPicture = onDownloadPicture
+            onDownloadPicture = onDownloadPicture,
+            onManagePictureMaterials = onManagePictureMaterials,
+            attachedMaterialsForPicture = attachedMaterialsForPicture
         )
     }
 

@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.worker.PictureUploadWorker
 import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrder
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistory
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryExpense
@@ -172,6 +173,22 @@ class WorkOrderViewModel(
 
     suspend fun deleteExpensePictureById(pictureId: Long, updateTime: String) =
         workOrderRepository.deleteExpensePictureById(pictureId, updateTime)
+
+    suspend fun insertMaterialPictureJunction(junction: MaterialPictureJunction) =
+        workOrderRepository.insertMaterialPictureJunction(junction)
+
+    suspend fun deleteMaterialPictureJunction(
+        materialId: Long,
+        pictureId: Long,
+        updateTime: String
+    ) =
+        workOrderRepository.deleteMaterialPictureJunction(materialId, pictureId, updateTime)
+
+    fun getMaterialsForPicture(pictureId: Long) =
+        workOrderRepository.getMaterialsForPicture(pictureId)
+
+    suspend fun getMaterialsForPictureSync(pictureId: Long) =
+        workOrderRepository.getMaterialsForPictureSync(pictureId)
 
     suspend fun downloadPicture(
         driveServiceHelper: DriveServiceHelper,

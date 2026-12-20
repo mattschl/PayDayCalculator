@@ -41,6 +41,7 @@ import androidx.navigation.NavController
 import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
 import ms.mattschlenkrich.paycalculator.common.worker.PictureAttachmentManager
+import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryExpense
 import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MainViewModel
@@ -67,6 +68,8 @@ fun WorkOrderHistoryExpenseScreen(
     onPictureTaken: (File) -> Unit,
     onDeletePicture: (PictureItem) -> Unit,
     onDownloadPicture: suspend (PictureItem) -> Unit,
+    onManagePictureMaterials: ((PictureItem) -> Unit)? = null,
+    attachedMaterialsForPicture: ((PictureItem) -> List<Material>)? = null,
 ) {
     val nf = remember { NumberFunctions() }
     var expenseType by rememberSaveable { mutableStateOf(initialExpense?.woheType ?: "") }
@@ -192,15 +195,15 @@ fun WorkOrderHistoryExpenseScreen(
                 }
             }
 
-            if (initialExpense != null) {
-                PictureAttachmentManager(
-                    pictures = pictures,
-                    onPictureTaken = onPictureTaken,
-                    onDeletePicture = onDeletePicture,
-                    onDownloadPicture = onDownloadPicture,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
+            PictureAttachmentManager(
+                pictures = pictures,
+                onPictureTaken = onPictureTaken,
+                onDeletePicture = onDeletePicture,
+                onDownloadPicture = onDownloadPicture,
+                onManagePictureMaterials = onManagePictureMaterials,
+                attachedMaterialsForPicture = attachedMaterialsForPicture,
+                modifier = Modifier.padding(top = 8.dp)
+            )
 
             Row(
                 modifier = Modifier

@@ -2,6 +2,7 @@ package ms.mattschlenkrich.paycalculator.data
 
 import android.content.Context
 import android.util.Log
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -35,6 +36,7 @@ import ms.mattschlenkrich.paycalculator.data.entity.JobSpecMerged
 import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialCostHistory
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialMerged
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.PayPeriods
 import ms.mattschlenkrich.paycalculator.data.entity.SyncHistory
 import ms.mattschlenkrich.paycalculator.data.entity.TaxEffectiveDates
@@ -92,8 +94,13 @@ import java.io.File
         WorkOrderHistoryPictures::class,
         ExpensePictures::class,
         MaterialCostHistory::class,
+        MaterialPictureJunction::class,
     ],
     views = [ExtraDefinitionAndType::class],
+    autoMigrations = [
+        AutoMigration(from = 26, to = 27),
+        AutoMigration(from = 27, to = 28)
+    ],
     version = PAY_DB_VERSION,
 )
 abstract class PayDatabase : RoomDatabase() {
@@ -240,13 +247,82 @@ abstract class PayDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_26_27 = object : Migration(26, 27) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `materialPictures` (" +
+                            "`mpPictureId` INTEGER NOT NULL, " +
+                            "`mpDriveFileId` TEXT, " +
+                            "`mpIsDeleted` INTEGER NOT NULL DEFAULT 0, " +
+                            "`mpUploadTime` TEXT, " +
+                            "`mpUpdateTime` TEXT NOT NULL, " +
+                            "PRIMARY KEY(`mpPictureId`)" +
+                            ")"
+                )
+            }
+        }
+
+        val MIGRATION_27_28 = object : Migration(27, 28) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                try {
+                    db.execSQL(
+                        "INSERT OR IGNORE INTO `expensePictures` (`epPictureId`, `epExpenseId`, `epDriveFileId`, `epIsDeleted`, `epUploadTime`, `epUpdateTime`) " +
+                                "SELECT `mpPictureId`, 0, `mpDriveFileId`, `mpIsDeleted`, `mpUploadTime`, `mpUpdateTime` FROM `materialPictures`"
+                    )
+                } catch (e: Exception) {
+                    Log.w("PayDatabase", "Migration 27_28: materialPictures copy skipped", e)
+                }
+                db.execSQL("DROP TABLE IF EXISTS `materialPictures`")
+
+                try {
+                    db.execSQL("ALTER TABLE `materialPictureJunction` RENAME TO `materialPictureJunction_old`")
+                } catch (e: Exception) {
+                    Log.w(
+                        "PayDatabase",
+                        "Migration 27_28: materialPictureJunction rename skipped",
+                        e
+                    )
+                }
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `materialPictureJunction` (" +
+                            "`mpjMaterialId` INTEGER NOT NULL, " +
+                            "`mpjPictureId` INTEGER NOT NULL, " +
+                            "`mpjIsDeleted` INTEGER NOT NULL DEFAULT 0, " +
+                            "`mpjUpdateTime` TEXT NOT NULL, " +
+                            "PRIMARY KEY(`mpjMaterialId`, `mpjPictureId`), " +
+                            "FOREIGN KEY(`mpjMaterialId`) REFERENCES `materials`(`materialId`) ON UPDATE NO ACTION ON DELETE NO ACTION, " +
+                            "FOREIGN KEY(`mpjPictureId`) REFERENCES `expensePictures`(`epPictureId`) ON UPDATE NO ACTION ON DELETE NO ACTION" +
+                            ")"
+                )
+
+                try {
+                    db.execSQL(
+                        "INSERT OR IGNORE INTO `materialPictureJunction` SELECT * FROM `materialPictureJunction_old`"
+                    )
+                    db.execSQL("DROP TABLE IF EXISTS `materialPictureJunction_old`")
+                } catch (e: Exception) {
+                    Log.w("PayDatabase", "Migration 27_28: materialPictureJunction copy skipped", e)
+                }
+
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_materialPictureJunction_mpjMaterialId` " +
+                            "ON `materialPictureJunction` (`mpjMaterialId`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_materialPictureJunction_mpjPictureId` " +
+                            "ON `materialPictureJunction` (`mpjPictureId`)"
+                )
+            }
+        }
+
         private fun createDatabase(context: Context): PayDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 PayDatabase::class.java,
                 PAY_DB_NAME
             )
-                .addMigrations(MIGRATION_24_25, MIGRATION_25_26)
+                .addMigrations(MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28)
                 .createFromAsset(PAY_DB_NAME)
                 .fallbackToDestructiveMigrationOnDowngrade(true)
                 .build()

@@ -59,9 +59,9 @@ fun <T> AutoCompleteTextField(
     }
 
     // Snappy filtering logic using derivedStateOf
-    val filteredSuggestions by remember(suggestions, itemToString) {
+    val filteredSuggestions by remember(textFieldValue.text, suggestions, itemToString) {
         derivedStateOf {
-            val query = textFieldValue.text
+            val query = textFieldValue.text.trim()
             if (query.isEmpty()) {
                 suggestions.take(50).toList()
             } else {

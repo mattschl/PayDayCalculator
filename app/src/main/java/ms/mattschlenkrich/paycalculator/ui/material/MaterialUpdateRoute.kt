@@ -17,10 +17,15 @@ import kotlinx.coroutines.launch
 import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.NumberFunctions
+import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
 import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialCostHistory
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
+import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MainViewModel
 import ms.mattschlenkrich.paycalculator.data.viewmodel.MaterialViewModel
+import ms.mattschlenkrich.paycalculator.data.viewmodel.WorkOrderViewModel
+import ms.mattschlenkrich.paycalculator.ui.components.MaterialPictureAttachmentDialog
 import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import ms.mattschlenkrich.paycalculator.ui.material.composable.AddCostHistoryDialog
 import ms.mattschlenkrich.paycalculator.ui.material.composable.MaterialUpdateScreen
@@ -30,6 +35,7 @@ import java.io.File
 fun MaterialUpdateRoute(
     mainViewModel: MainViewModel,
     materialViewModel: MaterialViewModel,
+    workOrderViewModel: WorkOrderViewModel,
     navController: NavController
 ) {
     val df = remember { DateFunctions() }
@@ -49,6 +55,15 @@ fun MaterialUpdateRoute(
         .observeAsState(emptyList())
     val costHistoryList by materialViewModel.getMaterialCostHistoryByMaterial(oldMaterial.materialId)
         .observeAsState(emptyList())
+
+    val allMaterials by materialViewModel.getMaterialsList().observeAsState(emptyList())
+    var selectedPictureForMaterials by remember { mutableStateOf<PictureItem?>(null) }
+    val attachedMaterials by if (selectedPictureForMaterials != null) {
+        workOrderViewModel.getMaterialsForPicture(selectedPictureForMaterials!!.pictureId)
+            .observeAsState(emptyList())
+    } else {
+        remember { mutableStateOf(emptyList()) }
+    }
 
     LaunchedEffect(pictures) {
         val helper = mainViewModel.getOrInitializeDriveService(context) ?: return@LaunchedEffect
@@ -232,6 +247,162 @@ fun MaterialUpdateRoute(
                         mehUpdateTime = df.getCurrentUTCTimeAsString()
                     )
                 )
+            }
+        },
+        onPictureTaken = { file ->
+            val pictureId = try {
+                file.nameWithoutExtension.removePrefix("pic_").toLong()
+            } catch (_: Exception) {
+                nf.generateRandomIdAsLong()
+            }
+            val targetFile = File(context.cacheDir, "pictures/pic_$pictureId.webp")
+            if ((file.absolutePath != targetFile.absolutePath) && file.exists()) {
+                file.copyTo(targetFile, overwrite = true)
+            }
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                workOrderViewModel.generateThumbnailBackground(context.cacheDir, pictureId)
+                workOrderViewModel.insertExpensePicture(
+                    ExpensePictures(
+                        epPictureId = pictureId,
+                        epExpenseId = 0L,
+                        epDriveFileId = null,
+                        epIsDeleted = false,
+                        epUploadTime = null,
+                        epUpdateTime = now
+                    )
+                )
+                workOrderViewModel.insertMaterialPictureJunction(
+                    MaterialPictureJunction(
+                        mpjMaterialId = oldMaterial.materialId,
+                        mpjPictureId = pictureId,
+                        mpjIsDeleted = false,
+                        mpjUpdateTime = now
+                    )
+                )
+
+                Toast.makeText(context, R.string.msg_picture_saved_locally, Toast.LENGTH_LONG)
+                    .show()
+
+                val helper = mainViewModel.getOrInitializeDriveService(context)
+                if (helper != null && targetFile.exists()) {
+                    try {
+                        val driveId = helper.uploadFile(
+                            localFile = targetFile,
+                            mimeType = "image/webp",
+                            driveFileName = "pic_$pictureId.webp"
+                        )
+                        val uploadTime = df.getCurrentUTCTimeAsString()
+                        workOrderViewModel.insertExpensePicture(
+                            ExpensePictures(
+                                epPictureId = pictureId,
+                                epExpenseId = 0L,
+                                epDriveFileId = driveId,
+                                epIsDeleted = false,
+                                epUploadTime = uploadTime,
+                                epUpdateTime = uploadTime
+                            )
+                        )
+                        Toast.makeText(
+                            context,
+                            R.string.msg_picture_uploaded_to_drive,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (_: Exception) {
+                        workOrderViewModel.schedulePictureUpload()
+                        Toast.makeText(
+                            context,
+                            R.string.msg_picture_pending_upload,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                } else {
+                    workOrderViewModel.schedulePictureUpload()
+                    Toast.makeText(context, R.string.msg_picture_pending_upload, Toast.LENGTH_LONG)
+                        .show()
+                }
+            }
+        },
+        onDeletePicture = { picItem ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                workOrderViewModel.deleteMaterialPictureJunction(
+                    oldMaterial.materialId,
+                    picItem.pictureId,
+                    now
+                )
+                val tempFile = File(context.cacheDir, "pictures/pic_${picItem.pictureId}.webp")
+                if (tempFile.exists()) tempFile.delete()
+            }
+        },
+        onDownloadPicture = { picItem ->
+            val helper = mainViewModel.getOrInitializeDriveService(context)
+            if (helper != null) {
+                workOrderViewModel.downloadPicture(
+                    helper,
+                    picItem.pictureId,
+                    picItem.driveFileId,
+                    context.cacheDir
+                )
+            } else {
+                Toast.makeText(context, R.string.msg_drive_not_connected, Toast.LENGTH_LONG).show()
+            }
+        },
+        onManagePictureMaterials = { picture ->
+            selectedPictureForMaterials = picture
+        },
+        attachedMaterialsForPicture = { pic ->
+            if (pic.pictureId == selectedPictureForMaterials?.pictureId) attachedMaterials else emptyList()
+        }
+    )
+
+    MaterialPictureAttachmentDialog(
+        showDialog = selectedPictureForMaterials != null,
+        onDismissRequest = { selectedPictureForMaterials = null },
+        picture = selectedPictureForMaterials,
+        attachedMaterials = attachedMaterials,
+        allMaterials = allMaterials,
+        onAddMaterialLink = { material ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                selectedPictureForMaterials?.let { pic ->
+                    workOrderViewModel.insertMaterialPictureJunction(
+                        MaterialPictureJunction(
+                            mpjMaterialId = material.materialId,
+                            mpjPictureId = pic.pictureId,
+                            mpjUpdateTime = now
+                        )
+                    )
+                }
+            }
+        },
+        onAddNewMaterialAndLink = { materialName ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                val newMaterial = materialViewModel.getOrCreateMaterial(materialName)
+                if (newMaterial != null) {
+                    selectedPictureForMaterials?.let { pic ->
+                        workOrderViewModel.insertMaterialPictureJunction(
+                            MaterialPictureJunction(
+                                mpjMaterialId = newMaterial.materialId,
+                                mpjPictureId = pic.pictureId,
+                                mpjUpdateTime = now
+                            )
+                        )
+                    }
+                }
+            }
+        },
+        onRemoveMaterialLink = { material ->
+            val now = df.getCurrentUTCTimeAsString()
+            coroutineScope.launch {
+                selectedPictureForMaterials?.let { pic ->
+                    workOrderViewModel.deleteMaterialPictureJunction(
+                        material.materialId,
+                        pic.pictureId,
+                        now
+                    )
+                }
             }
         }
     )

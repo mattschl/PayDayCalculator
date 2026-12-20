@@ -2,6 +2,7 @@ package ms.mattschlenkrich.paycalculator.data.repository
 
 import ms.mattschlenkrich.paycalculator.data.PayDatabase
 import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryPictures
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderPictures
 
@@ -39,4 +40,19 @@ class WorkOrderPictureRepository(db: PayDatabase) {
         dao.deleteExpensePictureById(pictureId, updateTime)
 
     suspend fun getPendingExpenseUploadsSync() = dao.getPendingExpenseUploadsSync()
+
+    suspend fun insertMaterialPictureJunction(junction: MaterialPictureJunction) =
+        dao.insertMaterialPictureJunction(junction)
+
+    suspend fun deleteMaterialPictureJunction(
+        materialId: Long,
+        pictureId: Long,
+        updateTime: String
+    ) =
+        dao.deleteMaterialPictureJunction(materialId, pictureId, updateTime)
+
+    fun getMaterialsForPicture(pictureId: Long) = dao.getMaterialsForPicture(pictureId)
+
+    suspend fun getMaterialsForPictureSync(pictureId: Long) =
+        dao.getMaterialsForPictureSync(pictureId)
 }

@@ -7,6 +7,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
+import ms.mattschlenkrich.paycalculator.data.entity.Material
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryPictures
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderPictures
 import ms.mattschlenkrich.paycalculator.data.model.PictureItem
@@ -156,6 +158,58 @@ interface WorkOrderPictureDao {
     @Query("SELECT * FROM expensePictures WHERE epIsDeleted = 0")
     suspend fun getAllExpensePicturesSync(): List<ExpensePictures>
 
+
+    // --- MATERIAL PICTURE JUNCTION ---
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMaterialPictureJunction(junction: MaterialPictureJunction)
+
+    @Update
+    suspend fun updateMaterialPictureJunction(junction: MaterialPictureJunction)
+
+    @Query(
+        "SELECT ep.* FROM expensePictures ep " +
+                "INNER JOIN materialPictureJunction mpj ON ep.epPictureId = mpj.mpjPictureId " +
+                "WHERE mpj.mpjMaterialId = :materialId AND mpj.mpjIsDeleted = 0 AND ep.epIsDeleted = 0 " +
+                "ORDER BY ep.epUpdateTime DESC",
+    )
+    fun getPicturesForMaterial(materialId: Long): LiveData<List<ExpensePictures>>
+
+    @Query(
+        "SELECT ep.* FROM expensePictures ep " +
+                "INNER JOIN materialPictureJunction mpj ON ep.epPictureId = mpj.mpjPictureId " +
+                "WHERE mpj.mpjMaterialId = :materialId AND mpj.mpjIsDeleted = 0 AND ep.epIsDeleted = 0 " +
+                "ORDER BY ep.epUpdateTime DESC",
+    )
+    suspend fun getPicturesForMaterialSync(materialId: Long): List<ExpensePictures>
+
+    @Query(
+        "UPDATE materialPictureJunction " +
+                "SET mpjIsDeleted = 1, " +
+                "mpjUpdateTime = :updateTime " +
+                "WHERE mpjMaterialId = :materialId AND mpjPictureId = :pictureId",
+    )
+    suspend fun deleteMaterialPictureJunction(materialId: Long, pictureId: Long, updateTime: String)
+
+    @Query("SELECT * FROM materialPictureJunction WHERE mpjIsDeleted = 0")
+    suspend fun getAllMaterialPictureJunctionSync(): List<MaterialPictureJunction>
+
+    @Query(
+        "SELECT m.* FROM materials m " +
+                "INNER JOIN materialPictureJunction mpj ON m.materialId = mpj.mpjMaterialId " +
+                "WHERE mpj.mpjPictureId = :pictureId AND mpj.mpjIsDeleted = 0 AND m.mIsDeleted = 0 " +
+                "ORDER BY m.mName ASC",
+    )
+    fun getMaterialsForPicture(pictureId: Long): LiveData<List<Material>>
+
+    @Query(
+        "SELECT m.* FROM materials m " +
+                "INNER JOIN materialPictureJunction mpj ON m.materialId = mpj.mpjMaterialId " +
+                "WHERE mpj.mpjPictureId = :pictureId AND mpj.mpjIsDeleted = 0 AND m.mIsDeleted = 0 " +
+                "ORDER BY m.mName ASC",
+    )
+    suspend fun getMaterialsForPictureSync(pictureId: Long): List<Material>
+
+
     // --- COMBINED PICTURE QUERIES ---
     @Query(
         "SELECT wopPictureId AS pictureId, wopDriveFileId AS driveFileId FROM workOrderPictures " +
@@ -185,8 +239,14 @@ interface WorkOrderPictureDao {
     fun getPicturesByExpenseId(expenseId: Long): LiveData<List<PictureItem>>
 
     @Query(
-        "SELECT DISTINCT epPictureId AS pictureId, epDriveFileId AS driveFileId FROM expensePictures " +
-                "WHERE epExpenseId IN (" +
+        "SELECT ep.epPictureId AS pictureId, ep.epDriveFileId AS driveFileId FROM expensePictures ep " +
+                "INNER JOIN materialPictureJunction mpj ON ep.epPictureId = mpj.mpjPictureId " +
+                "WHERE (mpj.mpjMaterialId = :materialId OR mpj.mpjMaterialId IN (" +
+                "SELECT mmChildId FROM materialMerged WHERE mmMasterId = :materialId AND mmIsDeleted = 0" +
+                ")) AND mpj.mpjIsDeleted = 0 AND ep.epIsDeleted = 0 " +
+                "UNION ALL " +
+                "SELECT DISTINCT ep.epPictureId AS pictureId, ep.epDriveFileId AS driveFileId FROM expensePictures ep " +
+                "WHERE ep.epExpenseId IN (" +
                 "SELECT woHistoryExpenseId FROM workOrderHistoryExpenses " +
                 "WHERE woheHistoryId IN (" +
                 "SELECT wohmHistoryId FROM workOrderHistoryMaterials " +
@@ -194,7 +254,7 @@ interface WorkOrderPictureDao {
                 "SELECT mmChildId FROM materialMerged WHERE mmMasterId = :materialId AND mmIsDeleted = 0" +
                 ")) AND wohmIsDeleted = 0" +
                 ") AND woheIsDeleted = 0" +
-                ") AND epIsDeleted = 0"
+                ") AND ep.epIsDeleted = 0"
     )
     fun getPicturesByMaterialId(materialId: Long): LiveData<List<PictureItem>>
 }

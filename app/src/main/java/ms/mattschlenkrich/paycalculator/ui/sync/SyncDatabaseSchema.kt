@@ -302,6 +302,16 @@ fun getTables() = listOf(
         updateTimeColumn = "mehUpdateTime"
     ),
     TableSpec(
+        "materialPictureJunction",
+        listOf("mpjMaterialId", "mpjPictureId"),
+        listOf(
+            FKSpec("mpjMaterialId", "materials", "materialId", "mName"),
+            FKSpec("mpjPictureId", "expensePictures", "epPictureId", "epPictureId")
+        ),
+        isDeletedColumn = "mpjIsDeleted",
+        updateTimeColumn = "mpjUpdateTime"
+    ),
+    TableSpec(
         "syncHistory",
         listOf("syncTime", "syncDeviceId"),
         pkColumn = "syncId",
