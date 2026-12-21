@@ -84,11 +84,14 @@ fun DriveCleanupScreen(
     val backupCount = driveFiles.count { it.isBackup }
     val orphanCount = driveFiles.count { it.isOrphan }
 
-    val filteredFiles = when (selectedFilter) {
-        FileFilterCategory.ALL -> driveFiles
-        FileFilterCategory.PHOTOS -> driveFiles.filter { it.isPicture }
-        FileFilterCategory.BACKUPS -> driveFiles.filter { it.isBackup }
-        FileFilterCategory.ORPHANS -> driveFiles.filter { it.isOrphan }
+    val filteredFiles = remember(driveFiles, selectedFilter) {
+        val list = when (selectedFilter) {
+            FileFilterCategory.ALL -> driveFiles
+            FileFilterCategory.PHOTOS -> driveFiles.filter { it.isPicture }
+            FileFilterCategory.BACKUPS -> driveFiles.filter { it.isBackup }
+            FileFilterCategory.ORPHANS -> driveFiles.filter { it.isOrphan }
+        }
+        list.distinctBy { it.id }
     }
 
     val pictureItemsInFiltered = remember(filteredFiles) {

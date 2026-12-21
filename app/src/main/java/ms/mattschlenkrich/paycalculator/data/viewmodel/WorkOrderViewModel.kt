@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ms.mattschlenkrich.paycalculator.common.DateFunctions
 import ms.mattschlenkrich.paycalculator.common.worker.PictureUploadWorker
+import ms.mattschlenkrich.paycalculator.data.PayDatabase
 import ms.mattschlenkrich.paycalculator.data.entity.ExpensePictures
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrder
@@ -22,6 +23,8 @@ import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryExpense
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryPictures
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderHistoryTimeWorked
 import ms.mattschlenkrich.paycalculator.data.entity.WorkOrderPictures
+import ms.mattschlenkrich.paycalculator.data.model.PictureDetail
+import ms.mattschlenkrich.paycalculator.data.model.WorkOrderHistoryDetailInfo
 import ms.mattschlenkrich.paycalculator.data.repository.WorkOrderRepository
 import ms.mattschlenkrich.paycalculator.ui.sync.DriveServiceHelper
 import java.io.File
@@ -80,6 +83,9 @@ class WorkOrderViewModel(
 
     fun getWorkOrderHistory(historyId: Long) =
         workOrderRepository.getWorkOrderHistory(historyId)
+
+    suspend fun getWorkOrderHistoryByIdAnySync(historyId: Long) =
+        workOrderRepository.getWorkOrderHistoryByIdAnySync(historyId)
 
     fun getWorkOrderHistoryCombined(historyId: Long) =
         workOrderRepository.getWorkOrderHistoryCombined(historyId)
@@ -270,5 +276,100 @@ class WorkOrderViewModel(
             .build()
 
         WorkManager.getInstance(getApplication()).enqueue(uploadRequest)
+    }
+
+    suspend fun getAllPictureDetailsSync(): List<PictureDetail> = withContext(Dispatchers.IO) {
+        val appDb = PayDatabase(getApplication())
+        val pictureDao = appDb.getWorkOrderPictureDao()
+        val workOrderDao = appDb.getWorkOrderDao()
+        val payDayDao = appDb.getPayDayDao()
+        val materialDao = appDb.getMaterialDao()
+        val df = DateFunctions()
+
+        val wopList = pictureDao.getAllWorkOrderPicturesSync()
+        val wohpList = pictureDao.getAllHistoryPicturesSync()
+        val epList = pictureDao.getAllExpensePicturesSync()
+        val mpjList = pictureDao.getAllMaterialPictureJunctionSync()
+        val allMaterials = materialDao.getMaterialsListSync()
+        val materialMap = allMaterials.associateBy { it.materialId }
+
+        val pictureMap = mutableMapOf<Long, PictureDetail>()
+
+        wopList.forEach { wop ->
+            val wo = workOrderDao.getWorkOrderByIdAnySync(wop.wopWorkOrderId)
+            pictureMap[wop.wopPictureId] = PictureDetail(
+                pictureId = wop.wopPictureId,
+                driveFileId = wop.wopDriveFileId,
+                updateTime = wop.wopUpdateTime,
+                workOrder = wo
+            )
+        }
+
+        wohpList.forEach { wohp ->
+            val hist = workOrderDao.getWorkOrderHistoryByIdAnySync(wohp.wohpHistoryId)
+            val wo = hist?.let { workOrderDao.getWorkOrderByIdAnySync(it.woHistoryWorkOrderId) }
+            val wd = hist?.let { payDayDao.getWorkDateSync(it.woHistoryWorkDateId) }
+            val historyInfo = if (hist != null && wo != null) {
+                WorkOrderHistoryDetailInfo(
+                    woHistoryId = hist.woHistoryId,
+                    workOrderId = wo.workOrderId,
+                    woNumber = wo.woNumber,
+                    woAddress = wo.woAddress.ifBlank { wo.woDescription },
+                    workDateId = hist.woHistoryWorkDateId,
+                    dateDisplay = wd?.let { df.getDisplayDate(it.wdDate) }
+                        ?: "Date #${hist.woHistoryWorkDateId}"
+                )
+            } else null
+
+            val existing = pictureMap[wohp.wohpPictureId]
+            if (existing != null) {
+                pictureMap[wohp.wohpPictureId] = existing.copy(historyInfo = historyInfo)
+            } else {
+                pictureMap[wohp.wohpPictureId] = PictureDetail(
+                    pictureId = wohp.wohpPictureId,
+                    driveFileId = wohp.wohpDriveFileId,
+                    updateTime = wohp.wohpUpdateTime,
+                    historyInfo = historyInfo
+                )
+            }
+        }
+
+        epList.forEach { ep ->
+            val expense = if (ep.epExpenseId != 0L) {
+                workOrderDao.getWorkOrderHistoryExpenseSync(ep.epExpenseId)
+            } else null
+
+            val existing = pictureMap[ep.epPictureId]
+            if (existing != null) {
+                pictureMap[ep.epPictureId] = existing.copy(expense = expense)
+            } else {
+                pictureMap[ep.epPictureId] = PictureDetail(
+                    pictureId = ep.epPictureId,
+                    driveFileId = ep.epDriveFileId,
+                    updateTime = ep.epUpdateTime,
+                    expense = expense
+                )
+            }
+        }
+
+        mpjList.forEach { mpj ->
+            val material = materialMap[mpj.mpjMaterialId]
+            if (material != null) {
+                val existing = pictureMap[mpj.mpjPictureId]
+                if (existing != null) {
+                    val updatedMats = (existing.materials + material).distinctBy { it.materialId }
+                    pictureMap[mpj.mpjPictureId] = existing.copy(materials = updatedMats)
+                } else {
+                    pictureMap[mpj.mpjPictureId] = PictureDetail(
+                        pictureId = mpj.mpjPictureId,
+                        driveFileId = null,
+                        updateTime = mpj.mpjUpdateTime,
+                        materials = listOf(material)
+                    )
+                }
+            }
+        }
+
+        pictureMap.values.sortedByDescending { it.updateTime }
     }
 }

@@ -38,6 +38,7 @@ import ms.mattschlenkrich.paycalculator.ui.material.MaterialViewRoute
 import ms.mattschlenkrich.paycalculator.ui.payperiod.PayPeriodSummaryRoute
 import ms.mattschlenkrich.paycalculator.ui.payrate.EmployerPayRateRoute
 import ms.mattschlenkrich.paycalculator.ui.payrate.composable.EmployerPayRatesRoute
+import ms.mattschlenkrich.paycalculator.ui.pictures.PictureListRoute
 import ms.mattschlenkrich.paycalculator.ui.settings.SettingsRoute
 import ms.mattschlenkrich.paycalculator.ui.settings.SettingsViewModel
 import ms.mattschlenkrich.paycalculator.ui.tax.TaxRuleRoute
@@ -379,6 +380,15 @@ fun AppNavHost(
             MaterialViewRoute(
                 mainViewModel,
                 materialViewModel,
+                navController
+            )
+        }
+        composable(Screen.Pictures.route) {
+            PictureListRoute(
+                mainViewModel,
+                workOrderViewModel,
+                materialViewModel,
+                payDayViewModel,
                 navController
             )
         }

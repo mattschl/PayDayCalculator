@@ -53,7 +53,7 @@ fun TimeSheetContent(
     val isCompact = widthDp < 480.dp
 
     val activeWorkDates = remember(workDates) {
-        workDates.filter { !it.wdIsDeleted }.sortedBy { it.wdDate }
+        workDates.filter { !it.wdIsDeleted }.distinctBy { it.workDateId }.sortedBy { it.wdDate }
     }
     val week1Dates = remember(activeWorkDates, week1EndDate) {
         activeWorkDates.filter { it.wdDate <= week1EndDate }

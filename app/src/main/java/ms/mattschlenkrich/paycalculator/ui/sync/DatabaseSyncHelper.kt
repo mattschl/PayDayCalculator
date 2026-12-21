@@ -28,6 +28,7 @@ import ms.mattschlenkrich.paycalculator.data.entity.JobSpecMerged
 import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialCostHistory
 import ms.mattschlenkrich.paycalculator.data.entity.MaterialMerged
+import ms.mattschlenkrich.paycalculator.data.entity.MaterialPictureJunction
 import ms.mattschlenkrich.paycalculator.data.entity.PayPeriods
 import ms.mattschlenkrich.paycalculator.data.entity.SyncHistory
 import ms.mattschlenkrich.paycalculator.data.entity.TaxEffectiveDates
@@ -69,6 +70,7 @@ const val TABLE_WORK_ORDER_HISTORY_EXPENSE = "workOrderHistoryExpenses"
 const val TABLE_WORK_ORDER_PICTURES = "workOrderPictures"
 const val TABLE_WORK_ORDER_HISTORY_PICTURES = "workOrderHistoryPictures"
 const val TABLE_EXPENSE_PICTURES = "expensePictures"
+const val TABLE_MATERIAL_PICTURE_JUNCTION = "materialPictureJunction"
 
 class DatabaseSyncHelper(
     private val appDb: PayDatabase,
@@ -1169,6 +1171,30 @@ class DatabaseSyncHelper(
                     appDb.getWorkOrderPictureDao().updateExpensePicture(it)
                 }
             },
+        )
+    }
+
+    suspend fun syncMaterialPictureJunction(backupDb: SQLiteDatabase): Pair<Int, Int> {
+        return syncTable(
+            backupDb = backupDb,
+            tableName = TABLE_MATERIAL_PICTURE_JUNCTION,
+            mapCursorToItem = { cursor ->
+                MaterialPictureJunction(
+                    mpjMaterialId = getLongSafe(cursor, "mpjMaterialId"),
+                    mpjPictureId = getLongSafe(cursor, "mpjPictureId"),
+                    mpjIsDeleted = getBooleanSafe(cursor, "mpjIsDeleted"),
+                    mpjUpdateTime = getStringSafe(cursor, "mpjUpdateTime")
+                )
+            },
+            getExistingById = {
+                appDb.getWorkOrderPictureDao().getMaterialPictureJunctionSync(
+                    it.mpjMaterialId,
+                    it.mpjPictureId
+                )
+            },
+            getUpdateTime = { it.mpjUpdateTime },
+            insert = { appDb.getWorkOrderPictureDao().insertMaterialPictureJunction(it) },
+            update = { appDb.getWorkOrderPictureDao().updateMaterialPictureJunction(it) },
         )
     }
 }

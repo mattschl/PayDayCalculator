@@ -114,12 +114,16 @@ fun PayPeriodSummaryScreen(
                             .align(Alignment.CenterHorizontally)
                     )
                 } else {
+                    val distinctPayPeriods = remember(payPeriods) {
+                        payPeriods.distinctBy { it.payPeriodId }
+                    }
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(ELEMENT_SPACING)
                     ) {
                         items(
-                            items = payPeriods,
+                            items = distinctPayPeriods,
                             key = { it.payPeriodId }
                         ) { payPeriod ->
                             val actualPayDay =

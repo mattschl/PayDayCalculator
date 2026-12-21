@@ -166,7 +166,8 @@ fun StandardTopAppBar(
                                     R.string.view_job_spec_list,
                                     R.string.view_areas_list,
                                     R.string.view_work_performed_list,
-                                    R.string.view_material_list
+                                    R.string.view_material_list,
+                                    R.string.view_picture_list
                                 )
 
                                 listItems.forEach { itemRes ->

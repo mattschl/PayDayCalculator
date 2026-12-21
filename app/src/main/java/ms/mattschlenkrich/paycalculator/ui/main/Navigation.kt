@@ -90,6 +90,7 @@ sealed class Screen(
         Screen("workPerformed", R.string.view_work_performed_list, R.drawable.ic_time_sheet)
 
     object Materials : Screen("materials", R.string.view_material_list, R.drawable.ic_time_sheet)
+    object Pictures : Screen("pictures", R.string.view_picture_list, R.drawable.ic_time_sheet)
 
     object AreaUpdate :
         Screen("areaUpdate", R.string.update_area_description, R.drawable.ic_time_sheet)

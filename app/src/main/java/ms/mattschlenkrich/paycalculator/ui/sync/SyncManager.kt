@@ -590,6 +590,8 @@ class SyncManager(
                     .let { it.first + it.second }
                 totalCount += syncHelper.syncExpensePictures(backupDb)
                     .let { it.first + it.second }
+                totalCount += syncHelper.syncMaterialPictureJunction(backupDb)
+                    .let { it.first + it.second }
                 totalCount += syncHelper.syncMaterialCostHistory(backupDb)
                     .let { it.first + it.second }
                 totalCount += syncHelper.syncSyncHistory(backupDb).let { it.first + it.second }
@@ -658,6 +660,8 @@ class SyncManager(
                 totalCount += syncHelper.syncWorkOrderHistoryPictures(backupDb)
                     .let { it.first + it.second }
                 totalCount += syncHelper.syncExpensePictures(backupDb)
+                    .let { it.first + it.second }
+                totalCount += syncHelper.syncMaterialPictureJunction(backupDb)
                     .let { it.first + it.second }
                 totalCount += syncHelper.syncMaterialCostHistory(backupDb)
                     .let { it.first + it.second }

@@ -92,6 +92,7 @@ fun MainApp(
     val areasListLabel = stringResource(R.string.view_areas_list)
     val workPerformedListLabel = stringResource(R.string.view_work_performed_list)
     val materialListLabel = stringResource(R.string.view_material_list)
+    val pictureListLabel = stringResource(R.string.view_picture_list)
 
     val currentScreen = (bottomNavItems + listOf(
         Screen.MainPager,
@@ -122,6 +123,7 @@ fun MainApp(
         Screen.Areas,
         Screen.WorkPerformed,
         Screen.Materials,
+        Screen.Pictures,
         Screen.Settings,
         Screen.AreaUpdate,
         Screen.MaterialUpdate,
@@ -225,6 +227,10 @@ fun MainApp(
 
                             materialListLabel -> navController.navigate(
                                 Screen.Materials.route
+                            )
+
+                            pictureListLabel -> navController.navigate(
+                                Screen.Pictures.route
                             )
                         }
                     }

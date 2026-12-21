@@ -1,21 +1,30 @@
 package ms.mattschlenkrich.paycalculator.ui.components
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,24 +45,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.withTimeoutOrNull
 import ms.mattschlenkrich.paycalculator.R
 import ms.mattschlenkrich.paycalculator.data.entity.Material
 import ms.mattschlenkrich.paycalculator.data.model.PictureItem
 import java.io.File
-
-//@Composable
-//fun FullScreenImageDialog(
-//    picture: PictureItem,
-//    onDelete: () -> Unit,
-//    onDismiss: () -> Unit
-//) {
-//    FullScreenImageDialog(
-//        pictures = listOf(picture),
-//        initialIndex = 0,
-//        onDelete = { onDelete() },
-//        onDismiss = onDismiss
-//    )
-//}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,31 +64,11 @@ fun FullScreenImageDialog(
 ) {
     if (pictures.isEmpty()) return
 
-    val context = LocalContext.current
     val startIndex = initialIndex.coerceIn(0, pictures.size - 1)
     val pagerState = rememberPagerState(initialPage = startIndex) { pictures.size }
     var downloadRefreshTrigger by remember { mutableIntStateOf(0) }
 
     val currentPic = pictures.getOrNull(pagerState.currentPage) ?: pictures[startIndex]
-
-    // Auto-download image if active pager item is on Drive and not available locally
-    LaunchedEffect(pagerState.currentPage, downloadRefreshTrigger) {
-        val pic = pictures.getOrNull(pagerState.currentPage) ?: return@LaunchedEffect
-        val dirs = listOf(
-            File(context.cacheDir, "pictures"),
-            File(context.filesDir, "pictures")
-        )
-        val fullFile = dirs.map { File(it, "pic_${pic.pictureId}.webp") }
-            .firstOrNull { (it.exists()) && (it.length() > 0L) }
-
-        if (fullFile == null && !pic.driveFileId.isNullOrBlank() && onDownloadPicture != null) {
-            try {
-                onDownloadPicture(pic)
-                downloadRefreshTrigger++
-            } catch (_: Exception) {
-            }
-        }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -108,31 +85,12 @@ fun FullScreenImageDialog(
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 val pic = pictures[page]
-                val imageFile = remember(pic.pictureId, downloadRefreshTrigger) {
-                    val dirs = listOf(
-                        File(context.cacheDir, "pictures"),
-                        File(context.filesDir, "pictures")
-                    )
-                    val extensions = listOf("webp", "jpg", "jpeg", "png")
-
-                    val foundFull = dirs.flatMap { dir ->
-                        extensions.map { ext -> File(dir, "pic_${pic.pictureId}.$ext") }
-                    }.firstOrNull { (it.exists()) && (it.length() > 0L) }
-
-                    val foundThumb = dirs.flatMap { dir ->
-                        extensions.map { ext -> File(dir, "thumb_${pic.pictureId}.$ext") }
-                    }.firstOrNull { (it.exists()) && (it.length() > 0L) }
-
-                    foundFull ?: foundThumb ?: File(
-                        context.cacheDir,
-                        "pictures/pic_${pic.pictureId}.webp"
-                    )
-                }
-
-                ZoomableImage(
-                    model = imageFile,
-                    contentDescription = null,
-                    onDismiss = onDismiss
+                FullScreenImagePage(
+                    pic = pic,
+                    downloadRefreshTrigger = downloadRefreshTrigger,
+                    onDownloadPicture = onDownloadPicture,
+                    onDismiss = onDismiss,
+                    onDownloadSuccess = { downloadRefreshTrigger++ }
                 )
             }
 
@@ -217,6 +175,146 @@ fun FullScreenImageDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FullScreenImagePage(
+    pic: PictureItem,
+    downloadRefreshTrigger: Int,
+    onDownloadPicture: (suspend (PictureItem) -> Unit)?,
+    onDismiss: () -> Unit,
+    onDownloadSuccess: () -> Unit
+) {
+    val context = LocalContext.current
+    var retryTrigger by remember { mutableIntStateOf(0) }
+
+    val imageFile = remember(pic.pictureId, downloadRefreshTrigger, retryTrigger) {
+        val dirs = listOf(
+            File(context.cacheDir, "pictures"),
+            File(context.filesDir, "pictures")
+        )
+        val extensions = listOf("webp", "jpg", "jpeg", "png")
+
+        val foundFull = dirs.flatMap { dir ->
+            extensions.map { ext -> File(dir, "pic_${pic.pictureId}.$ext") }
+        }.firstOrNull { (it.exists()) && (it.length() > 0L) }
+
+        val foundThumb = dirs.flatMap { dir ->
+            extensions.map { ext -> File(dir, "thumb_${pic.pictureId}.$ext") }
+        }.firstOrNull { (it.exists()) && (it.length() > 0L) }
+
+        foundFull ?: foundThumb
+    }
+
+    if (imageFile != null) {
+        ZoomableImage(
+            model = imageFile,
+            contentDescription = null,
+            onDismiss = onDismiss
+        )
+    } else if (!pic.driveFileId.isNullOrBlank() && onDownloadPicture != null) {
+        var isDownloading by remember(pic.pictureId, retryTrigger) { mutableStateOf(true) }
+        var isError by remember(pic.pictureId, retryTrigger) { mutableStateOf(false) }
+
+        LaunchedEffect(pic.pictureId, retryTrigger) {
+            isDownloading = true
+            isError = false
+            val downloaded = withTimeoutOrNull(20_000L) {
+                try {
+                    onDownloadPicture(pic)
+                    true
+                } catch (e: Exception) {
+                    Log.e("FullScreenImagePage", "Failed to download image", e)
+                    false
+                }
+            }
+            isDownloading = false
+            if (downloaded == true) {
+                onDownloadSuccess()
+            } else {
+                isError = true
+            }
+        }
+
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isDownloading) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Downloading picture from Drive...",
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            } else if (isError) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        Icons.Default.BrokenImage,
+                        contentDescription = "Broken image",
+                        tint = Color.Red,
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.msg_picture_link_broken),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = { retryTrigger++ },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                }
+            }
+        }
+    } else {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    Icons.Default.BrokenImage,
+                    contentDescription = "Broken link",
+                    tint = Color.Red,
+                    modifier = Modifier.size(56.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.msg_picture_link_broken),
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyLarge
+                )
             }
         }
     }

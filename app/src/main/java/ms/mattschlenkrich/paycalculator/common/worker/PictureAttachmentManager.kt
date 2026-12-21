@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,7 +114,46 @@ fun PictureAttachmentManager(
             }
         }
 
-        if (pictures.isEmpty()) {
+        val distinctPictures = remember(pictures) {
+            pictures.distinctBy { it.pictureId }
+        }
+
+        LaunchedEffect(distinctPictures) {
+            if (distinctPictures.isEmpty()) return@LaunchedEffect
+            distinctPictures.forEach { pic ->
+                if (!pic.driveFileId.isNullOrBlank()) {
+                    val dirs = listOf(
+                        File(context.cacheDir, "pictures"),
+                        File(context.filesDir, "pictures")
+                    )
+                    val extensions = listOf("webp", "jpg", "jpeg", "png")
+                    val existsLocally = dirs.flatMap { dir ->
+                        extensions.map { ext -> File(dir, "pic_${pic.pictureId}.$ext") } +
+                                extensions.map { ext -> File(dir, "thumb_${pic.pictureId}.$ext") }
+                    }.any { it.exists() && it.length() > 0L }
+
+                    if (!existsLocally && !downloadingPictureIds.contains(pic.pictureId)) {
+                        downloadingPictureIds = downloadingPictureIds + pic.pictureId
+                        coroutineScope.launch {
+                            try {
+                                onDownloadPicture(pic)
+                            } catch (e: Exception) {
+                                Log.e(
+                                    "PictureAttachmentManager",
+                                    "Auto-download failed for ${pic.pictureId}",
+                                    e
+                                )
+                            } finally {
+                                downloadingPictureIds = downloadingPictureIds - pic.pictureId
+                                downloadRefreshTrigger++
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (distinctPictures.isEmpty()) {
             Text(
                 text = stringResource(R.string.no_pictures),
                 style = MaterialTheme.typography.bodyMedium,
@@ -125,7 +165,7 @@ fun PictureAttachmentManager(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 itemsIndexed(
-                    items = pictures,
+                    items = distinctPictures,
                     key = { _, pic: PictureItem -> pic.pictureId }
                 ) { index, pic ->
                     val displayFile = remember(pic.pictureId, downloadRefreshTrigger) {

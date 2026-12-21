@@ -112,7 +112,7 @@ fun WorkDateUpdateRoute(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        key = { page -> usedWorkDatesList[page].workDateId },
+        key = { page -> if (page in usedWorkDatesList.indices) usedWorkDatesList[page].workDateId else page },
         beyondViewportPageCount = 1
     ) { page ->
         val workDate = usedWorkDatesList[page]

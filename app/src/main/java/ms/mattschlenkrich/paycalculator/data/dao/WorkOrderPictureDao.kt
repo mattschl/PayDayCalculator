@@ -194,6 +194,15 @@ interface WorkOrderPictureDao {
     suspend fun getAllMaterialPictureJunctionSync(): List<MaterialPictureJunction>
 
     @Query(
+        "SELECT * FROM materialPictureJunction " +
+                "WHERE mpjMaterialId = :materialId AND mpjPictureId = :pictureId",
+    )
+    suspend fun getMaterialPictureJunctionSync(
+        materialId: Long,
+        pictureId: Long,
+    ): MaterialPictureJunction?
+
+    @Query(
         "SELECT m.* FROM materials m " +
                 "INNER JOIN materialPictureJunction mpj ON m.materialId = mpj.mpjMaterialId " +
                 "WHERE mpj.mpjPictureId = :pictureId AND mpj.mpjIsDeleted = 0 AND m.mIsDeleted = 0 " +
@@ -214,10 +223,10 @@ interface WorkOrderPictureDao {
     @Query(
         "SELECT wopPictureId AS pictureId, wopDriveFileId AS driveFileId FROM workOrderPictures " +
                 "WHERE wopWorkOrderId = :workOrderId AND wopIsDeleted = 0 " +
-                "UNION ALL " +
+                "UNION " +
                 "SELECT wohpPictureId AS pictureId, wohpDriveFileId AS driveFileId FROM workOrderHistoryPictures " +
                 "WHERE wohpHistoryId IN (SELECT woHistoryId FROM workOrderHistory WHERE woHistoryWorkOrderId = :workOrderId AND woHistoryDeleted = 0) AND wohpIsDeleted = 0 " +
-                "UNION ALL " +
+                "UNION " +
                 "SELECT epPictureId AS pictureId, epDriveFileId AS driveFileId FROM expensePictures " +
                 "WHERE epExpenseId IN (SELECT woHistoryExpenseId FROM workOrderHistoryExpenses WHERE woheHistoryId IN (SELECT woHistoryId FROM workOrderHistory WHERE woHistoryWorkOrderId = :workOrderId AND woHistoryDeleted = 0) AND woheIsDeleted = 0) AND epIsDeleted = 0"
     )
@@ -226,7 +235,7 @@ interface WorkOrderPictureDao {
     @Query(
         "SELECT wohpPictureId AS pictureId, wohpDriveFileId AS driveFileId FROM workOrderHistoryPictures " +
                 "WHERE wohpHistoryId = :historyId AND wohpIsDeleted = 0 " +
-                "UNION ALL " +
+                "UNION " +
                 "SELECT epPictureId AS pictureId, epDriveFileId AS driveFileId FROM expensePictures " +
                 "WHERE epExpenseId IN (SELECT woHistoryExpenseId FROM workOrderHistoryExpenses WHERE woheHistoryId = :historyId AND woheIsDeleted = 0) AND epIsDeleted = 0"
     )
@@ -244,8 +253,8 @@ interface WorkOrderPictureDao {
                 "WHERE (mpj.mpjMaterialId = :materialId OR mpj.mpjMaterialId IN (" +
                 "SELECT mmChildId FROM materialMerged WHERE mmMasterId = :materialId AND mmIsDeleted = 0" +
                 ")) AND mpj.mpjIsDeleted = 0 AND ep.epIsDeleted = 0 " +
-                "UNION ALL " +
-                "SELECT DISTINCT ep.epPictureId AS pictureId, ep.epDriveFileId AS driveFileId FROM expensePictures ep " +
+                "UNION " +
+                "SELECT ep.epPictureId AS pictureId, ep.epDriveFileId AS driveFileId FROM expensePictures ep " +
                 "WHERE ep.epExpenseId IN (" +
                 "SELECT woHistoryExpenseId FROM workOrderHistoryExpenses " +
                 "WHERE woheHistoryId IN (" +

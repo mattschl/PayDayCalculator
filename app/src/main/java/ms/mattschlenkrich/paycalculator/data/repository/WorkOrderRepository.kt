@@ -301,6 +301,9 @@ class WorkOrderRepository(db: PayDatabase) {
     fun getWorkOrderHistoriesByWorkOrder(workOrderId: Long) =
         workOrderDao.getWorkOrderHistoriesByWorkOrder(workOrderId)
 
+    suspend fun getWorkOrderHistoryByIdAnySync(historyId: Long) =
+        workOrderDao.getWorkOrderHistoryByIdAnySync(historyId)
+
     suspend fun deleteWorkDate(workDateId: Long, updateTime: String) {
         val histories = workOrderDao.getWorkOrderHistoriesByDateSync(workDateId)
         histories.forEach { history ->
