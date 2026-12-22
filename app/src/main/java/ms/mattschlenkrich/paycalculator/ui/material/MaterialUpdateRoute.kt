@@ -87,6 +87,7 @@ fun MaterialUpdateRoute(
 
     var calculatingField by rememberSaveable { mutableStateOf<String?>(null) }
     var showAddCostDialog by rememberSaveable { mutableStateOf(false) }
+    var editingCostHistoryItem by remember { mutableStateOf<MaterialCostHistory?>(null) }
     var newCostInput by rememberSaveable { mutableStateOf(cost) }
     var newCostDateInput by rememberSaveable { mutableStateOf(df.getCurrentDateAsString()) }
 
@@ -114,7 +115,13 @@ fun MaterialUpdateRoute(
 
     AddCostHistoryDialog(
         showDialog = showAddCostDialog,
-        onDismissRequest = { showAddCostDialog = false },
+        onDismissRequest = {
+            showAddCostDialog = false
+            editingCostHistoryItem = null
+        },
+        title = if (editingCostHistoryItem != null) stringResource(R.string.edit_cost_history) else stringResource(
+            R.string.add_cost_history
+        ),
         purchaseDate = newCostDateInput,
         onPurchaseDateClick = {
             df.showDatePicker(context, newCostDateInput) {
@@ -134,17 +141,28 @@ fun MaterialUpdateRoute(
         },
         onSaveClick = {
             val costVal = nf.getDoubleFromDollars(newCostInput)
+            val currentEdit = editingCostHistoryItem
             coroutineScope.launch {
-                val newEntry = MaterialCostHistory(
-                    materialExpenseHistoryId = nf.generateRandomIdAsLong(),
-                    mehMaterialId = oldMaterial.materialId,
-                    mehRawCost = costVal,
-                    mehPurchaseDate = newCostDateInput,
-                    mehIsDeleted = false,
-                    mehUpdateTime = df.getCurrentUTCTimeAsString()
-                )
-                materialViewModel.insertMaterialCostHistory(newEntry)
+                if (currentEdit != null) {
+                    val updatedEntry = currentEdit.copy(
+                        mehRawCost = costVal,
+                        mehPurchaseDate = newCostDateInput,
+                        mehUpdateTime = df.getCurrentUTCTimeAsString()
+                    )
+                    materialViewModel.updateMaterialCostHistory(updatedEntry)
+                } else {
+                    val newEntry = MaterialCostHistory(
+                        materialExpenseHistoryId = nf.generateRandomIdAsLong(),
+                        mehMaterialId = oldMaterial.materialId,
+                        mehRawCost = costVal,
+                        mehPurchaseDate = newCostDateInput,
+                        mehIsDeleted = false,
+                        mehUpdateTime = df.getCurrentUTCTimeAsString()
+                    )
+                    materialViewModel.insertMaterialCostHistory(newEntry)
+                }
                 showAddCostDialog = false
+                editingCostHistoryItem = null
             }
         },
         df = df
@@ -235,8 +253,15 @@ fun MaterialUpdateRoute(
         pictures = pictures,
         costHistoryList = costHistoryList,
         onAddCostHistoryClick = {
-            newCostInput = cost
+            editingCostHistoryItem = null
+            newCostInput = nf.displayDollars(nf.getDoubleFromDollars(cost))
             newCostDateInput = df.getCurrentDateAsString()
+            showAddCostDialog = true
+        },
+        onEditCostHistoryClick = { historyItem ->
+            editingCostHistoryItem = historyItem
+            newCostInput = nf.displayDollars(historyItem.mehRawCost)
+            newCostDateInput = historyItem.mehPurchaseDate
             showAddCostDialog = true
         },
         onDeleteCostHistoryClick = { historyItem ->

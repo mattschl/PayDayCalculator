@@ -89,7 +89,11 @@ fun PictureListScreen(
             pictureDetails.filter { detail ->
                 detail.workOrder?.woNumber?.lowercase()?.contains(query) == true ||
                         detail.workOrder?.woAddress?.lowercase()?.contains(query) == true ||
+                        detail.workOrder?.woDescription?.lowercase()?.contains(query) == true ||
                         detail.historyInfo?.woNumber?.lowercase()?.contains(query) == true ||
+                        detail.historyInfo?.woAddress?.lowercase()?.contains(query) == true ||
+                        detail.historyInfo?.workSummary?.lowercase()?.contains(query) == true ||
+                        detail.historyInfo?.note?.lowercase()?.contains(query) == true ||
                         detail.expense?.woheSupplier?.lowercase()?.contains(query) == true ||
                         detail.expense?.woheType?.lowercase()?.contains(query) == true ||
                         detail.materials.any { it.mName.lowercase().contains(query) }
@@ -255,46 +259,72 @@ fun PictureListScreen(
                                     )
 
                                     if (detail.workOrder != null) {
-                                        TextButton(
-                                            onClick = { onWorkOrderClick(detail.workOrder) },
-                                            contentPadding = PaddingValues(0.dp)
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        Column {
+                                            TextButton(
+                                                onClick = { onWorkOrderClick(detail.workOrder) },
+                                                contentPadding = PaddingValues(0.dp)
                                             ) {
-                                                Icon(
-                                                    Icons.Default.Build,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Build,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = "WO #${detail.workOrder.woNumber} (${detail.workOrder.woAddress.ifBlank { detail.workOrder.woDescription }})",
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                            if (detail.workOrder.woDescription.isNotBlank() && detail.workOrder.woAddress.isNotBlank()) {
                                                 Text(
-                                                    text = "WO #${detail.workOrder.woNumber} (${detail.workOrder.woAddress.ifBlank { detail.workOrder.woDescription }})",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    text = "Job Summary: ${detail.workOrder.woDescription}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
                                     }
 
                                     if (detail.historyInfo != null) {
-                                        TextButton(
-                                            onClick = { onHistoryClick(detail.historyInfo) },
-                                            contentPadding = PaddingValues(0.dp)
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        Column {
+                                            TextButton(
+                                                onClick = { onHistoryClick(detail.historyInfo) },
+                                                contentPadding = PaddingValues(0.dp)
                                             ) {
-                                                Icon(
-                                                    Icons.Default.DateRange,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.DateRange,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Text(
+                                                        text = "WO #${detail.historyInfo.woNumber} (${detail.historyInfo.woAddress}) - History (${detail.historyInfo.dateDisplay})",
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                            if (detail.historyInfo.workSummary.isNotBlank()) {
                                                 Text(
-                                                    text = "WO #${detail.historyInfo.woNumber} History (${detail.historyInfo.dateDisplay})",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    text = "Work: ${detail.historyInfo.workSummary}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+                                            }
+                                            if (detail.historyInfo.note.isNotBlank()) {
+                                                Text(
+                                                    text = "Note: ${detail.historyInfo.note}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -335,7 +365,15 @@ fun PictureListScreen(
                                             detail.materials.forEach { material ->
                                                 AssistChip(
                                                     onClick = { onMaterialClick(material) },
-                                                    label = { Text("Material: ${material.mName}") },
+                                                    label = {
+                                                        Text(
+                                                            "Material: ${material.mName} (${
+                                                                nf.displayDollars(
+                                                                    material.mPrice
+                                                                )
+                                                            })"
+                                                        )
+                                                    },
                                                     leadingIcon = {
                                                         Icon(
                                                             Icons.Default.Sell,

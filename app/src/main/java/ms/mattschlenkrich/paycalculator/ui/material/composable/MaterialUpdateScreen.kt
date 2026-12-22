@@ -1,5 +1,6 @@
 package ms.mattschlenkrich.paycalculator.ui.material.composable
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -62,6 +64,7 @@ fun MaterialUpdateScreen(
     pictures: List<PictureItem> = emptyList(),
     costHistoryList: List<MaterialCostHistory> = emptyList(),
     onAddCostHistoryClick: () -> Unit = {},
+    onEditCostHistoryClick: (MaterialCostHistory) -> Unit = {},
     onDeleteCostHistoryClick: (MaterialCostHistory) -> Unit = {},
     onPictureTaken: (File) -> Unit = {},
     onDeletePicture: (PictureItem) -> Unit = {},
@@ -170,7 +173,9 @@ fun MaterialUpdateScreen(
                 ) {
                     costHistoryList.forEach { history ->
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onEditCostHistoryClick(history) },
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant
                             )
@@ -182,7 +187,7 @@ fun MaterialUpdateScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = df.getDisplayDate(history.mehPurchaseDate),
                                         style = MaterialTheme.typography.bodyLarge,
@@ -199,12 +204,21 @@ fun MaterialUpdateScreen(
                                     )
                                 }
 
-                                IconButton(onClick = { onDeleteCostHistoryClick(history) }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete Cost Entry",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = { onEditCostHistoryClick(history) }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "Edit Cost Entry",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    IconButton(onClick = { onDeleteCostHistoryClick(history) }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Delete,
+                                            contentDescription = "Delete Cost Entry",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
                                 }
                             }
                         }

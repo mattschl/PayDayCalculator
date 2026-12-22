@@ -114,13 +114,46 @@ fun TimeSheetRoute(
         val dates = cutOffDates ?: return@LaunchedEffect
         if (selectedEmployer != null) {
             val today = LocalDate.now().toString()
-            if (dates.isEmpty()) {
-                val nextCutOff = projections.getCutOffForDate(
+            val currentLatest = dates.firstOrNull()?.ppCutoffDate ?: ""
+
+            if (currentLatest.isEmpty()) {
+                val initialCutOff = projections.getCutOffForDate(
                     selectedEmployer,
                     today
                 )
-                if (nextCutOff.isNotEmpty() && mainViewModel.selectedCutOffDate.value.isBlank()) {
-                    mainViewModel.setCutOffDate(nextCutOff)
+                if (initialCutOff.isNotEmpty()) {
+                    coroutineScope.launch {
+                        payDayViewModel.findOrCreatePayPeriod(
+                            initialCutOff,
+                            selectedEmployer.employerId,
+                            df.getCurrentUTCTimeAsString()
+                        ) { nf.generateRandomIdAsLong() }
+                    }
+                    if (mainViewModel.selectedCutOffDate.value.isBlank()) {
+                        mainViewModel.setCutOffDate(initialCutOff)
+                    }
+                }
+            } else if (currentLatest < today) {
+                coroutineScope.launch {
+                    var latest = currentLatest
+                    while (latest.isNotEmpty() && latest < today) {
+                        val nextCutOff = projections.generateNextCutOff(
+                            selectedEmployer,
+                            latest
+                        )
+                        if (nextCutOff.isEmpty() || nextCutOff <= latest) break
+                        payDayViewModel.findOrCreatePayPeriod(
+                            nextCutOff,
+                            selectedEmployer.employerId,
+                            df.getCurrentUTCTimeAsString()
+                        ) { nf.generateRandomIdAsLong() }
+                        latest = nextCutOff
+                    }
+                    if (latest.isNotEmpty() && (mainViewModel.selectedCutOffDate.value.isBlank() ||
+                                !dates.any { it.ppCutoffDate == mainViewModel.selectedCutOffDate.value })
+                    ) {
+                        mainViewModel.setCutOffDate(latest)
+                    }
                 }
             } else {
                 if (mainViewModel.selectedCutOffDate.value.isBlank() ||
@@ -366,11 +399,12 @@ fun TimeSheetRoute(
                             dates.firstOrNull()?.ppCutoffDate ?: ""
                         )
                         if (nextCutOff.isNotEmpty()) {
-                            payDayViewModel.findOrCreatePayPeriod(
+                            val newPeriod = payDayViewModel.findOrCreatePayPeriod(
                                 nextCutOff,
                                 selectedEmployer.employerId,
                                 df.getCurrentUTCTimeAsString()
                             ) { nf.generateRandomIdAsLong() }
+                            mainViewModel.setCutOffDate(newPeriod.ppCutoffDate)
                         }
                     }
                 }

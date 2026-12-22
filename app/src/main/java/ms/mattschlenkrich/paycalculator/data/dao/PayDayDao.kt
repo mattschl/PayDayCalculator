@@ -11,7 +11,6 @@ import androidx.room.Update
 import ms.mattschlenkrich.paycalculator.common.TABLE_PAY_PERIODS
 import ms.mattschlenkrich.paycalculator.common.TABLE_WORK_DATES
 import ms.mattschlenkrich.paycalculator.common.TABLE_WORK_DATE_EXTRAS
-import ms.mattschlenkrich.paycalculator.common.TABLE_WORK_PAY_PERIOD_EXTRAS
 import ms.mattschlenkrich.paycalculator.data.entity.PayPeriods
 import ms.mattschlenkrich.paycalculator.data.entity.WorkDateExtras
 import ms.mattschlenkrich.paycalculator.data.entity.WorkDates
@@ -24,12 +23,6 @@ interface PayDayDao {
         "SELECT DISTINCT p.* FROM $TABLE_PAY_PERIODS p " +
                 "WHERE p.ppEmployerId = :employerId " +
                 "AND p.ppIsDeleted = 0 " +
-                "AND (" +
-                "   EXISTS (SELECT 1 FROM $TABLE_WORK_DATES w WHERE w.wdEmployerId = p.ppEmployerId AND w.wdCutoffDate = p.ppCutoffDate AND w.wdIsDeleted = 0) " +
-                "   OR EXISTS (SELECT 1 FROM $TABLE_WORK_PAY_PERIOD_EXTRAS e WHERE e.ppePayPeriodId = p.payPeriodId AND e.ppeIsDeleted = 0) " +
-                "   OR p.ppGrossPay > 0 " +
-                "   OR p.ppNetPay > 0" +
-                ") " +
                 "ORDER BY p.ppCutoffDate DESC " +
                 "LIMIT :limit"
     )
@@ -39,12 +32,6 @@ interface PayDayDao {
         "SELECT DISTINCT p.* FROM $TABLE_PAY_PERIODS p " +
                 "WHERE p.ppEmployerId = :employerId " +
                 "AND p.ppIsDeleted = 0 " +
-                "AND (" +
-                "   EXISTS (SELECT 1 FROM $TABLE_WORK_DATES w WHERE w.wdEmployerId = p.ppEmployerId AND w.wdCutoffDate = p.ppCutoffDate AND w.wdIsDeleted = 0) " +
-                "   OR EXISTS (SELECT 1 FROM $TABLE_WORK_PAY_PERIOD_EXTRAS e WHERE e.ppePayPeriodId = p.payPeriodId AND e.ppeIsDeleted = 0) " +
-                "   OR p.ppGrossPay > 0 " +
-                "   OR p.ppNetPay > 0" +
-                ") " +
                 "ORDER BY p.ppCutoffDate DESC " +
                 "LIMIT :limit"
     )

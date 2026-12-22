@@ -64,6 +64,7 @@
     <string name="cost_history">Cost History</string>
     <string name="purchase_date">Purchase Date</string>
     <string name="add_cost_history">Add Cost Entry</string>
+    <string name="edit_cost_history">Edit Cost Entry</string>
     <string name="no_cost_history">No cost history recorded.</string>
     <string name="create_work_order_">"Create Work Order: "</string>
     <string name="create">Create</string>

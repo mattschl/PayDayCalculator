@@ -252,18 +252,7 @@ interface WorkOrderPictureDao {
                 "INNER JOIN materialPictureJunction mpj ON ep.epPictureId = mpj.mpjPictureId " +
                 "WHERE (mpj.mpjMaterialId = :materialId OR mpj.mpjMaterialId IN (" +
                 "SELECT mmChildId FROM materialMerged WHERE mmMasterId = :materialId AND mmIsDeleted = 0" +
-                ")) AND mpj.mpjIsDeleted = 0 AND ep.epIsDeleted = 0 " +
-                "UNION " +
-                "SELECT ep.epPictureId AS pictureId, ep.epDriveFileId AS driveFileId FROM expensePictures ep " +
-                "WHERE ep.epExpenseId IN (" +
-                "SELECT woHistoryExpenseId FROM workOrderHistoryExpenses " +
-                "WHERE woheHistoryId IN (" +
-                "SELECT wohmHistoryId FROM workOrderHistoryMaterials " +
-                "WHERE (wohmMaterialId = :materialId OR wohmMaterialId IN (" +
-                "SELECT mmChildId FROM materialMerged WHERE mmMasterId = :materialId AND mmIsDeleted = 0" +
-                ")) AND wohmIsDeleted = 0" +
-                ") AND woheIsDeleted = 0" +
-                ") AND ep.epIsDeleted = 0"
+                ")) AND mpj.mpjIsDeleted = 0 AND ep.epIsDeleted = 0"
     )
     fun getPicturesByMaterialId(materialId: Long): LiveData<List<PictureItem>>
 }

@@ -309,6 +309,18 @@ class WorkOrderViewModel(
             val hist = workOrderDao.getWorkOrderHistoryByIdAnySync(wohp.wohpHistoryId)
             val wo = hist?.let { workOrderDao.getWorkOrderByIdAnySync(it.woHistoryWorkOrderId) }
             val wd = hist?.let { payDayDao.getWorkDateSync(it.woHistoryWorkDateId) }
+            val wpCombinedList = hist?.let {
+                appDb.getWorkPerformedDao().getWorkPerformedByWorkOrderHistorySync(it.woHistoryId)
+            } ?: emptyList()
+
+            val workSummaryStr = wpCombinedList.joinToString("; ") { wp ->
+                val areaStr =
+                    if (wp.area != null && wp.area.areaName.isNotBlank()) " (${wp.area.areaName})" else ""
+                val noteStr =
+                    if (!wp.workOrderHistoryWorkPerformed.wowpNote.isNullOrBlank()) ": ${wp.workOrderHistoryWorkPerformed.wowpNote}" else ""
+                "${wp.workPerformed.wpDescription}$areaStr$noteStr"
+            }
+
             val historyInfo = if (hist != null && wo != null) {
                 WorkOrderHistoryDetailInfo(
                     woHistoryId = hist.woHistoryId,
@@ -317,7 +329,9 @@ class WorkOrderViewModel(
                     woAddress = wo.woAddress.ifBlank { wo.woDescription },
                     workDateId = hist.woHistoryWorkDateId,
                     dateDisplay = wd?.let { df.getDisplayDate(it.wdDate) }
-                        ?: "Date #${hist.woHistoryWorkDateId}"
+                        ?: "Date #${hist.woHistoryWorkDateId}",
+                    note = hist.woHistoryNote ?: "",
+                    workSummary = workSummaryStr
                 )
             } else null
 

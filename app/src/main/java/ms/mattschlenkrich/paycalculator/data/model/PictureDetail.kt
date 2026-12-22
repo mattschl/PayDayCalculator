@@ -10,7 +10,9 @@ data class WorkOrderHistoryDetailInfo(
     val woNumber: String,
     val woAddress: String,
     val workDateId: Long,
-    val dateDisplay: String
+    val dateDisplay: String,
+    val note: String = "",
+    val workSummary: String = ""
 )
 
 data class PictureDetail(

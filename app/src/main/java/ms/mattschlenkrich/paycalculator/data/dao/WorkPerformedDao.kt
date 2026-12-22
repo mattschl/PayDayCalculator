@@ -99,6 +99,11 @@ interface WorkPerformedDao {
 
     @RewriteQueriesToDropUnusedColumns
     @Transaction
+    @Query("SELECT * FROM workOrderHistoryWorkPerformed WHERE wowpIsDeleted = 0 AND wowpHistoryId = :historyId ORDER BY wowpAreaId, wowpSequence, wowpUpdateTime")
+    suspend fun getWorkPerformedByWorkOrderHistorySync(historyId: Long): List<WorkOrderHistoryWorkPerformedCombined>
+
+    @RewriteQueriesToDropUnusedColumns
+    @Transaction
     @Query("SELECT * FROM workOrderHistoryWorkPerformed WHERE workOrderHistoryWorkPerformedId = :historyWorkPerformedId AND wowpIsDeleted = 0")
     fun getWorkPerformedHistoryById(historyWorkPerformedId: Long): LiveData<WorkOrderHistoryWorkPerformedCombined>
 
