@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,11 +61,33 @@ import ms.mattschlenkrich.paycalculator.ui.components.FullScreenImageDialog
 import ms.mattschlenkrich.paycalculator.ui.sync.DriveFileItem
 import ms.mattschlenkrich.paycalculator.ui.sync.SyncViewModel
 import java.io.File
+import kotlin.math.ln
+import kotlin.math.pow
 
 enum class FileFilterCategory {
     ALL, PHOTOS, BACKUPS, ORPHANS
 }
 
+private fun formatByteSize(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val exp = (ln(bytes.toDouble()) / ln(1024.0)).toInt()
+    val unit = when (exp) {
+        0 -> "B"
+        1 -> "KB"
+        2 -> "MB"
+        3 -> "GB"
+        else -> "TB"
+    }
+    val value = bytes / 1024.0.pow(exp.toDouble())
+    return if (exp == 0) "$bytes B" else String.format(
+        java.util.Locale.CANADA,
+        "%.1f %s",
+        value,
+        unit
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DriveCleanupScreen(
     viewModel: SyncViewModel,
@@ -73,16 +97,32 @@ fun DriveCleanupScreen(
     var selectedFilter by remember { mutableStateOf(FileFilterCategory.ALL) }
     var fileToDelete by remember { mutableStateOf<DriveFileItem?>(null) }
     var showAutoCleanupConfirm by remember { mutableStateOf(false) }
+    var showFullSyncPrompt by remember { mutableStateOf(false) }
     var selectedPictureIndex by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) {
+        viewModel.loadLastSyncTime()
         viewModel.loadDriveFilesDetails()
+    }
+
+    var wasLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(viewModel.isLoading) {
+        if (wasLoading && !viewModel.isLoading) {
+            viewModel.loadLastSyncTime()
+            viewModel.loadDriveFilesDetails()
+        }
+        wasLoading = viewModel.isLoading
     }
 
     val driveFiles = viewModel.driveFilesList
     val photoCount = driveFiles.count { it.isPicture }
     val backupCount = driveFiles.count { it.isBackup }
     val orphanCount = driveFiles.count { it.isOrphan }
+
+    val totalSizeBytes = driveFiles.sumOf { it.size ?: 0L }
+    val photoSizeBytes = driveFiles.filter { it.isPicture }.sumOf { it.size ?: 0L }
+    val backupSizeBytes = driveFiles.filter { it.isBackup }.sumOf { it.size ?: 0L }
+    val orphanSizeBytes = driveFiles.filter { it.isOrphan }.sumOf { it.size ?: 0L }
 
     val filteredFiles = remember(driveFiles, selectedFilter) {
         val list = when (selectedFilter) {
@@ -158,13 +198,26 @@ fun DriveCleanupScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Total Files: ${driveFiles.size} ($photoCount photos, $backupCount backups, $orphanCount orphans)",
+                            text = "Total Storage: ${formatByteSize(totalSizeBytes)} (${driveFiles.size} files)",
                             style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "• Photos: $photoCount (${formatByteSize(photoSizeBytes)})\n" +
+                                    "• Backups: $backupCount (${formatByteSize(backupSizeBytes)})\n" +
+                                    "• Orphans: $orphanCount (${formatByteSize(orphanSizeBytes)})",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         Button(
-                            onClick = { showAutoCleanupConfirm = true },
+                            onClick = {
+                                if (viewModel.lastSyncTimeDisplay.isNullOrBlank()) {
+                                    showFullSyncPrompt = true
+                                } else {
+                                    showAutoCleanupConfirm = true
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary
@@ -181,30 +234,31 @@ fun DriveCleanupScreen(
                     }
                 }
 
-                // Category Filter Chips
-                Row(
+                // Category Filter Chips (Wrapped)
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
                         selected = selectedFilter == FileFilterCategory.ALL,
                         onClick = { selectedFilter = FileFilterCategory.ALL },
-                        label = { Text("All (${driveFiles.size})") }
+                        label = { Text("All (${driveFiles.size} • ${formatByteSize(totalSizeBytes)})") }
                     )
                     FilterChip(
                         selected = selectedFilter == FileFilterCategory.PHOTOS,
                         onClick = { selectedFilter = FileFilterCategory.PHOTOS },
-                        label = { Text("Photos ($photoCount)") }
+                        label = { Text("Photos ($photoCount • ${formatByteSize(photoSizeBytes)})") }
                     )
                     FilterChip(
                         selected = selectedFilter == FileFilterCategory.BACKUPS,
                         onClick = { selectedFilter = FileFilterCategory.BACKUPS },
-                        label = { Text("Backups ($backupCount)") }
+                        label = { Text("Backups ($backupCount • ${formatByteSize(backupSizeBytes)})") }
                     )
                     FilterChip(
                         selected = selectedFilter == FileFilterCategory.ORPHANS,
                         onClick = { selectedFilter = FileFilterCategory.ORPHANS },
-                        label = { Text("Orphans ($orphanCount)") }
+                        label = { Text("Orphans ($orphanCount • ${formatByteSize(orphanSizeBytes)})") }
                     )
                 }
 
@@ -296,13 +350,59 @@ fun DriveCleanupScreen(
             )
         }
 
+        // Prompt for Full Sync before Auto Cleanup if no full sync has been performed yet
+        if (showFullSyncPrompt) {
+            AlertDialog(
+                onDismissRequest = { showFullSyncPrompt = false },
+                title = { Text(stringResource(R.string.title_stale_sync_warning)) },
+                text = {
+                    Text(
+                        "A full synchronization has not been performed on this device yet.\n\n" +
+                                "Running photo cleanup before a full sync may permanently delete photos on Google Drive whose database entries have not synced to this device yet.\n\n" +
+                                "Would you like to run a full sync right now before proceeding with cleanup?"
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showFullSyncPrompt = false
+                            viewModel.performSync(onAuthError)
+                        }
+                    ) {
+                        Text(
+                            "Perform Full Sync First",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(
+                            onClick = {
+                                showFullSyncPrompt = false
+                                showAutoCleanupConfirm = true
+                            }
+                        ) {
+                            Text("Clean Up Anyway")
+                        }
+                        TextButton(onClick = { showFullSyncPrompt = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
+                }
+            )
+        }
+
         // Auto Cleanup Drive Photos Confirmation Dialog
         if (showAutoCleanupConfirm) {
+            val lastSyncInfo =
+                viewModel.lastSyncTimeDisplay?.let { "Last full sync on this device: $it\n\n" }
+                    ?: ""
             AlertDialog(
                 onDismissRequest = { showAutoCleanupConfirm = false },
                 title = { Text(stringResource(R.string.action_auto_cleanup_photos)) },
                 text = {
-                    Text(stringResource(R.string.msg_auto_cleanup_photos_summary))
+                    Text("${lastSyncInfo}${stringResource(R.string.msg_auto_cleanup_photos_summary)}")
                 },
                 confirmButton = {
                     TextButton(

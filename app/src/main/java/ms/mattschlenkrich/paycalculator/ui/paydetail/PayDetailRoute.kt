@@ -69,13 +69,30 @@ fun PayDetailRoute(
 
     val employers by employerViewModel.getEmployers().observeAsState(emptyList())
     val selectedEmployer = mainViewModel.selectedEmployer.value
-    val cutOffDates by if (selectedEmployer != null) {
+    val rawCutOffDates by if (selectedEmployer != null) {
         payDayViewModel.getCutOffDates(selectedEmployer.employerId, payPeriodsLimit)
             .observeAsState(null)
     } else {
-        remember { mutableStateOf(emptyList()) }
+        remember { mutableStateOf(null) }
     }
     val selectedCutOffDate = mainViewModel.selectedCutOffDate.value
+
+    val selectedPayPeriodState = if (selectedEmployer != null && selectedCutOffDate.isNotEmpty()) {
+        payDayViewModel.getPayPeriod(selectedCutOffDate, selectedEmployer.employerId)
+            .observeAsState(null)
+    } else {
+        remember { mutableStateOf(null) }
+    }
+
+    val cutOffDates = remember(rawCutOffDates, selectedCutOffDate, selectedPayPeriodState.value) {
+        val list = rawCutOffDates?.toMutableList()
+        val selectedPeriod = selectedPayPeriodState.value
+        if (list != null && selectedPeriod != null && selectedCutOffDate.isNotEmpty() && !list.any { it.ppCutoffDate == selectedCutOffDate }) {
+            list.add(selectedPeriod)
+            list.sortByDescending { it.ppCutoffDate }
+        }
+        list
+    }
 
     val pagerState = rememberPagerState(
         initialPage = 0

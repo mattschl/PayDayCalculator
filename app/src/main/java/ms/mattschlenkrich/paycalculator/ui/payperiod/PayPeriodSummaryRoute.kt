@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +21,6 @@ import ms.mattschlenkrich.paycalculator.data.viewmodel.PayDetailViewModel
 import ms.mattschlenkrich.paycalculator.logic.PayCalculationsAsync
 import ms.mattschlenkrich.paycalculator.ui.main.Screen
 import ms.mattschlenkrich.paycalculator.ui.payperiod.composable.PayPeriodSummaryScreen
-import ms.mattschlenkrich.paycalculator.ui.settings.SettingsViewModel
 
 @Composable
 fun PayPeriodSummaryRoute(
@@ -30,7 +28,6 @@ fun PayPeriodSummaryRoute(
     payDayViewModel: PayDayViewModel,
     payCalculationsViewModel: PayCalculationsViewModel,
     payDetailViewModel: PayDetailViewModel,
-    settingsViewModel: SettingsViewModel = viewModel(),
     navController: NavController
 ) {
     val employer = mainViewModel.getEmployer() ?: run {
@@ -44,10 +41,7 @@ fun PayPeriodSummaryRoute(
     val df = remember { DateFunctions() }
     val nf = remember { NumberFunctions() }
 
-    val settings by settingsViewModel.settings.observeAsState()
-    val payPeriodsLimit = settings?.payPeriodsLimit ?: 15
-
-    val payPeriods by payDayViewModel.getCutOffDates(employer.employerId, payPeriodsLimit)
+    val payPeriods by payDayViewModel.getCutOffDates(employer.employerId, Int.MAX_VALUE)
         .observeAsState(emptyList())
 
     var isRecalculatingAll by remember { mutableStateOf(false) }
@@ -60,7 +54,7 @@ fun PayPeriodSummaryRoute(
             mainViewModel.setEmployer(employer)
             mainViewModel.setCutOffDate(payPeriod.ppCutoffDate)
             mainViewModel.setPayPeriod(payPeriod)
-            mainViewModel.setSelectedTopLevelIndex(0)
+            mainViewModel.setSelectedTopLevelIndex(1)
             navController.navigate(Screen.MainPager.route)
         },
         onRecalculateAllClick = {

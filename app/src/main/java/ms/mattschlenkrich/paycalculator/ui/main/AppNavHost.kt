@@ -124,7 +124,6 @@ fun AppNavHost(
                 payDayViewModel,
                 payCalculationsViewModel,
                 payDetailViewModel,
-                settingsViewModel,
                 navController
             )
         }
