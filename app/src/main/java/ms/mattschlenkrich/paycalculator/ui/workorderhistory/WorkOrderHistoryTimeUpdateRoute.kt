@@ -113,7 +113,7 @@ fun WorkOrderHistoryTimeUpdateRoute(
         val isWithinRegularTime = if (regStartMinutes < regEndMinutes) {
             startTimeMinutes in regStartMinutes until regEndMinutes
         } else {
-            startTimeMinutes >= regStartMinutes || startTimeMinutes < regEndMinutes
+            startTimeMinutes !in regEndMinutes..<regStartMinutes
         }
 
         selectedTimeType = when {

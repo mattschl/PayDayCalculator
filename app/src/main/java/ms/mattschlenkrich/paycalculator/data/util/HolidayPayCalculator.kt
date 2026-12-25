@@ -42,18 +42,18 @@ class HolidayPayCalculator(
 
     private fun calculateHoursTotal(workDateList: List<WorkDates>): Double {
         var totalHours = 0.0
-        for (workDate in workDateList) {
-            totalHours += workDate.wdRegHours
-            totalHours += workDate.wdOtHours * 1.5
-            totalHours += workDate.wdDblOtHours * 2
+        for ((_, _, _, _, _, wdRegHours, wdOtHours, wdDblOtHours) in workDateList) {
+            totalHours += wdRegHours
+            totalHours += wdOtHours * 1.5
+            totalHours += wdDblOtHours * 2
         }
         return totalHours
     }
 
     private fun calculateDaysActuallyWorked(workDateList: List<WorkDates>): Int {
         var dayCount = 0
-        for (workDate in workDateList) {
-            if ((workDate.wdRegHours > 0.0) || (workDate.wdStatHours > 0.0)) {
+        for ((_, _, _, _, _, wdRegHours, _, _, wdStatHours) in workDateList) {
+            if ((wdRegHours > 0.0) || (wdStatHours > 0.0)) {
                 dayCount++
             }
         }

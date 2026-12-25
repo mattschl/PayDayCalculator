@@ -103,8 +103,8 @@ class PayCalculationsAsync(
     private suspend fun calculateDeductions() {
         withContext(defaultScope) {
             var subTotal = 0.0
-            for (debit in debitExtraContainers) {
-                subTotal += debit.amount
+            for ((_, amount) in debitExtraContainers) {
+                subTotal += amount
             }
             debitTotalsByPay = subTotal
         }
@@ -157,18 +157,18 @@ class PayCalculationsAsync(
     private suspend fun calculateTaxTotal() =
         withContext(defaultScope) {
             if (taxAndAmountList.isNotEmpty()) {
-                for (taxAndAmount in taxAndAmountList) {
-                    taxDeductions += taxAndAmount.amount
+                for ((_, amount) in taxAndAmountList) {
+                    taxDeductions += amount
                 }
             }
         }
 
     private suspend fun calculateTaxesAndPopulateList() =
         withContext(defaultScope) {
-            for (type in taxTypes) {
+            for ((_, taxType, ttBasedOn) in taxTypes) {
                 var subTotal = 0.0
                 var runningRemainder =
-                    when (type.ttBasedOn) {
+                    when (ttBasedOn) {
                         TaxBasedOn.TIME_WORKED_ONLY.value -> getPayTimeWorked()
                         TaxBasedOn.TIME_WORK_AND_STATS.value -> getPayAllHourly()
                         TaxBasedOn.TIME_WORKED_STATS_AND_EXTRAS.value -> getPayGross()
@@ -177,9 +177,9 @@ class PayCalculationsAsync(
 //                Log.d(TAG, "\n------------------------------------------------------")
 //                Log.d(TAG, "tax rules size is ${taxRules.size}")
                 var previousBracket = 0.0
-                val tDefinitions = taxRules.filter { tRule -> tRule.wtType == type.taxType }
+                val tDefinitions = taxRules.filter { tRule -> tRule.wtType == taxType }
 //                Log.d(TAG, "size of filtered list is ${tDefinitions.size}")
-                for (rule in tDefinitions) {
+                for ((_, _, _, _, wtPercent, wtHasExemption, wtExemptionAmount, wtHasBracket, wtBracketAmount) in tDefinitions) {
 //                    Log.d(TAG, "calculating level ${rule.wtLevel}")
                     if (runningRemainder > 0.0
                     ) {
@@ -187,8 +187,8 @@ class PayCalculationsAsync(
 //                        Log.d(TAG, "Tax calculations for ${type.taxType}")
 //                        Log.d(TAG, "Running remainder BEFORE exemption $runningRemainder")
                         runningRemainder -=
-                            if (rule.wtHasExemption) {
-                                getTotalAdjustedForTax(rule.wtExemptionAmount)
+                            if (wtHasExemption) {
+                                getTotalAdjustedForTax(wtExemptionAmount)
                             } else {
                                 0.0
                             }
@@ -196,26 +196,26 @@ class PayCalculationsAsync(
                         if (runningRemainder < 0.0) {
                             runningRemainder = 0.0
                         }
-                        if (rule.wtHasBracket &&
-                            (runningRemainder >= getTotalAdjustedForTax(rule.wtBracketAmount - previousBracket))
+                        if (wtHasBracket &&
+                            (runningRemainder >= getTotalAdjustedForTax(wtBracketAmount - previousBracket))
                         ) {
 //                            Log.d(TAG, "Bracket is ${rule.wtBracketAmount}")
-                            taxable = getTotalAdjustedForTax(rule.wtBracketAmount - previousBracket)
+                            taxable = getTotalAdjustedForTax(wtBracketAmount - previousBracket)
 //                            Log.d(TAG, "taxable = $taxable")
                             runningRemainder -= taxable
-                            previousBracket = rule.wtBracketAmount
+                            previousBracket = wtBracketAmount
                         } else {
                             taxable = runningRemainder
                             runningRemainder = 0.0
                         }
 //                        Log.d(TAG, "New running remainder is $runningRemainder")
-                        subTotal += taxable * rule.wtPercent
+                        subTotal += taxable * wtPercent
 //                        Log.d(TAG, "running tax total is $subTotal")
                     }
                 }
                 taxAndAmountList.add(
                     TaxAndAmount(
-                        type.taxType, subTotal
+                        taxType, subTotal
                     )
                 )
             }
@@ -225,8 +225,8 @@ class PayCalculationsAsync(
         withContext(defaultScope) {
             if (creditExtraContainersByPercentage.isNotEmpty()) {
                 var subTotal = 0.0
-                for (credit in creditExtraContainersByPercentage) {
-                    subTotal += credit.amount
+                for ((_, amount) in creditExtraContainersByPercentage) {
+                    subTotal += amount
                 }
                 creditTotalsByPercentage = subTotal
             }
@@ -286,9 +286,9 @@ class PayCalculationsAsync(
         withContext(defaultScope) {
             var subTotal = getPayAllHourly()
             var tempTotal = 0.0
-            for (credit in creditExtraContainers) {
-                subTotal += credit.amount
-                tempTotal += credit.amount
+            for ((_, amount) in creditExtraContainers) {
+                subTotal += amount
+                tempTotal += amount
             }
             creditTotalsBeforePercentageAdjustment = tempTotal
             totalBeforePercentageAdjustment = subTotal
@@ -448,20 +448,20 @@ class PayCalculationsAsync(
                         if (currentExtra.wdeAppliesTo == ExtraAppliesToFrequencies.HOURLY.value &&
                             currentExtra.wdeIsFixed
                         ) {
-                            for (date in workDates) {
-                                if (date.workDateId == currentExtra.wdeWorkDateId) {
+                            for ((workDateId, _, _, _, _, wdRegHours, wdOtHours, wdDblOtHours) in workDates) {
+                                if (workDateId == currentExtra.wdeWorkDateId) {
                                     subTotal += value *
-                                            (date.wdRegHours + date.wdOtHours + date.wdDblOtHours)
+                                            (wdRegHours + wdOtHours + wdDblOtHours)
                                 }
                             }
                         } else if ((currentExtra.wdeAppliesTo == ExtraAppliesToFrequencies.HOURLY.value ||
                                     currentExtra.wdeAppliesTo == ExtraAppliesToFrequencies.DAILY.value) &&
                             !currentExtra.wdeIsFixed
                         ) {
-                            for (date in workDates) {
-                                if (date.workDateId == currentExtra.wdeWorkDateId) {
+                            for ((workDateId, _, _, _, _, wdRegHours, wdOtHours, wdDblOtHours) in workDates) {
+                                if (workDateId == currentExtra.wdeWorkDateId) {
                                     subTotal += value * getPayRate() *
-                                            (date.wdRegHours + date.wdOtHours * 1.5 + date.wdDblOtHours * 2.0)
+                                            (wdRegHours + wdOtHours * 1.5 + wdDblOtHours * 2.0)
                                 }
                             }
                         } else if (currentExtra.wdeAppliesTo == ExtraAppliesToFrequencies.DAILY.value
@@ -492,20 +492,20 @@ class PayCalculationsAsync(
             val tempExtras = workExtrasByPayDeferred.await()
             for (extra in tempExtras) {
                 var excludeAsDuplicate = false
-                for (customExtra in customWorkDateExtras) {
-                    if (extra.extraType.wetName == customExtra.wdeName) {
+                for ((_, wdeWorkDateId, _, wdeName) in customWorkDateExtras) {
+                    if (extra.extraType.wetName == wdeName) {
                         // Ensure this work date extra belongs to one of the dates in THIS pay period
-                        if (workDates.any { it.workDateId == customExtra.wdeWorkDateId }) {
+                        if (workDates.any { it.workDateId == wdeWorkDateId }) {
                             excludeAsDuplicate = true
                             break
                         }
                     }
                 }
                 if (!excludeAsDuplicate) {
-                    for (customExtra in customExtrasByPay) {
-                        if (extra.extraType.wetName == customExtra.ppeName) {
+                    for ((_, ppePayPeriodId, _, ppeName) in customExtrasByPay) {
+                        if (extra.extraType.wetName == ppeName) {
                             // Ensure this pay period extra belongs to THIS specific pay period
-                            if (customExtra.ppePayPeriodId == currentPayPeriod.payPeriodId) {
+                            if (ppePayPeriodId == currentPayPeriod.payPeriodId) {
                                 excludeAsDuplicate = true
                                 break
                             }

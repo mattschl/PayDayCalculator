@@ -149,7 +149,7 @@ fun WorkDateTimesRoute(
             startTimeMinutes in regStartMinutes until regEndMinutes
         } else {
             // Over midnight schedule
-            startTimeMinutes >= regStartMinutes || startTimeMinutes < regEndMinutes
+            startTimeMinutes !in regEndMinutes..<regStartMinutes
         }
 
         selectedTimeType = when {

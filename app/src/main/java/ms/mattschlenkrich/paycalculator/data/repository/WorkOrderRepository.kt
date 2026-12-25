@@ -122,9 +122,9 @@ class WorkOrderRepository(db: PayDatabase) {
             var totalReg = 0.0
             var totalOt = 0.0
             var totalDbl = 0.0
-            for (time in times) {
-                val hours = DateFunctions().getTimeWorked(time.wohtStartTime, time.wohtEndTime)
-                when (time.wohtTimeType) {
+            for ((_, _, _, wohtStartTime, wohtEndTime, wohtTimeType) in times) {
+                val hours = DateFunctions().getTimeWorked(wohtStartTime, wohtEndTime)
+                when (wohtTimeType) {
                     TimeWorkedTypes.REG_HOURS.value -> totalReg += hours
                     TimeWorkedTypes.OT_HOURS.value -> totalOt += hours
                     TimeWorkedTypes.DBL_OT_HOURS.value -> totalDbl += hours
@@ -240,10 +240,10 @@ class WorkOrderRepository(db: PayDatabase) {
         var dateReg = 0.0
         var dateOt = 0.0
         var dateDbl = 0.0
-        for (h in histories) {
-            dateReg += h.woHistoryRegHours
-            dateOt += h.woHistoryOtHours
-            dateDbl += h.woHistoryDblOtHours
+        for ((_, _, _, woHistoryRegHours, woHistoryOtHours, woHistoryDblOtHours) in histories) {
+            dateReg += woHistoryRegHours
+            dateOt += woHistoryOtHours
+            dateDbl += woHistoryDblOtHours
         }
         updateWorkDate(dateId, dateReg, dateOt, dateDbl, updateTime)
     }
@@ -256,9 +256,9 @@ class WorkOrderRepository(db: PayDatabase) {
         var totalDbl = 0.0
 
         if (times.isNotEmpty()) {
-            for (time in times) {
-                val hours = DateFunctions().getTimeWorked(time.wohtStartTime, time.wohtEndTime)
-                when (time.wohtTimeType) {
+            for ((_, _, _, wohtStartTime, wohtEndTime, wohtTimeType) in times) {
+                val hours = DateFunctions().getTimeWorked(wohtStartTime, wohtEndTime)
+                when (wohtTimeType) {
                     TimeWorkedTypes.REG_HOURS.value -> totalReg += hours
                     TimeWorkedTypes.OT_HOURS.value -> totalOt += hours
                     TimeWorkedTypes.DBL_OT_HOURS.value -> totalDbl += hours

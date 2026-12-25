@@ -263,18 +263,18 @@ fun WorkDateExtraScreen(
                         )
                         if (error == null) {
                             var duplicateFound = false
-                            for (extra in existingPayPeriodExtras) {
-                                if (name.trim() == extra.ppeName && extra.ppeName != initialExtra?.wdeName) {
-                                    showDuplicateDialog = extra.ppeName to duplicateAddMsg
+                            for ((_, _, _, ppeName) in existingPayPeriodExtras) {
+                                if (name.trim() == ppeName && ppeName != initialExtra?.wdeName) {
+                                    showDuplicateDialog = ppeName to duplicateAddMsg
                                     duplicateFound = true
                                     break
                                 }
                             }
                             if (!duplicateFound) {
-                                for (extra in defaultExtras) {
-                                    if (name.trim() == extra.extraType.wetName && extra.extraType.wetName != initialExtra?.wdeName) {
+                                for ((_, extraType) in defaultExtras) {
+                                    if (name.trim() == extraType.wetName && extraType.wetName != initialExtra?.wdeName) {
                                         showDuplicateDialog =
-                                            extra.extraType.wetName to duplicateOverwriteMsg
+                                            extraType.wetName to duplicateOverwriteMsg
                                         duplicateFound = true
                                         break
                                     }
@@ -379,8 +379,8 @@ private fun validate(
         return valueMissingError
     }
 
-    for (extra in existingExtras) {
-        if (extra.wdeName == trimmedName && extra.workDateExtraId != currentExtra?.workDateExtraId) {
+    for ((workDateExtraId, _, _, wdeName) in existingExtras) {
+        if (wdeName == trimmedName && workDateExtraId != currentExtra?.workDateExtraId) {
             return nameExistsError
         }
     }

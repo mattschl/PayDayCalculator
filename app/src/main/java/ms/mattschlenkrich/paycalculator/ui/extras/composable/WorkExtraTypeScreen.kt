@@ -268,12 +268,12 @@ private fun validate(
         return nameMissingError
     }
 
-    for (extra in existingTypes) {
-        if (extra.wetName == name.trim() && extra.workExtraTypeId != currentType?.workExtraTypeId) {
+    for ((workExtraTypeId, wetName, _, wetAppliesTo) in existingTypes) {
+        if (wetName == name.trim() && workExtraTypeId != currentType?.workExtraTypeId) {
             return nameExistsError
         }
-        if (extra.wetAppliesTo == ExtraAppliesToFrequencies.PER_PAY_PERCENTAGE_OF_ALL.value &&
-            extra.workExtraTypeId != currentType?.workExtraTypeId &&
+        if (wetAppliesTo == ExtraAppliesToFrequencies.PER_PAY_PERCENTAGE_OF_ALL.value &&
+            workExtraTypeId != currentType?.workExtraTypeId &&
             appliesTo == ExtraAppliesToFrequencies.PER_PAY_PERCENTAGE_OF_ALL.value
         ) {
             return appliesToAllError
