@@ -129,7 +129,7 @@ fun PayPeriodSummaryScreen(
                             val actualPayDay =
                                 remember(payPeriod.ppCutoffDate, employer.cutoffDaysBefore) {
                                     try {
-                                        df.getDisplayDate(
+                                        df.getDisplayDateWithYear(
                                             LocalDate.parse(payPeriod.ppCutoffDate)
                                                 .plusDays(employer.cutoffDaysBefore.toLong())
                                                 .toString()
@@ -161,7 +161,7 @@ fun PayPeriodSummaryScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Cutoff: ${df.getDisplayDate(payPeriod.ppCutoffDate)}",
+                                            text = "Cutoff: ${df.getDisplayDateWithYear(payPeriod.ppCutoffDate)}",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

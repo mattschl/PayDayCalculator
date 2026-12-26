@@ -170,7 +170,9 @@ fun WorkDateExtraScreen(
             Text(
                 text = title +
                         stringResource(R.string.fmt_for_newline) + employerName +
-                        stringResource(R.string.fmt_on_spaces) + df.getDisplayDate(initialWorkDate.wdDate),
+                        stringResource(R.string.fmt_on_spaces) + df.getDisplayDateWithYear(
+                    initialWorkDate.wdDate
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(vertical = SCREEN_PADDING_VERTICAL)
             )

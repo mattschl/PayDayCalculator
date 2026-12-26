@@ -116,7 +116,7 @@ fun PayDetailRoute(
                 )
                 Text(
                     "Are you sure you want to delete the pay period ending on ${
-                        df.getDisplayDate(
+                        df.getDisplayDateWithYear(
                             selectedCutOffDate
                         )
                     }? This will not delete the work dates themselves, but they will no longer be grouped under this cutoff."
@@ -273,7 +273,7 @@ fun PayDetailRoute(
             onDeleteCutoffClick = {
                 showDeletePayPeriodConfirmDialog = true
             },
-            displayDate = { if (it.isBlank()) "" else df.getDisplayDate(it) },
+            displayDate = { if (it.isBlank()) "" else df.getDisplayDateWithYear(it) },
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
 

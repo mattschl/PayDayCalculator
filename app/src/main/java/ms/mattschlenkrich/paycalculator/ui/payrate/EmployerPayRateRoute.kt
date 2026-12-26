@@ -59,7 +59,7 @@ fun EmployerPayRateRoute(
     }
 
     PayRateScreen(
-        effectiveDate = df.getDisplayDate(effectiveDate),
+        effectiveDate = df.getDisplayDateWithYear(effectiveDate),
         onEffectiveDateClick = {
             df.showDatePicker(context, effectiveDate) {
                 effectiveDate = it

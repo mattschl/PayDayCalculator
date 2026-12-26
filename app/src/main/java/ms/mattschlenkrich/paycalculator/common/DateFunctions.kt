@@ -13,6 +13,7 @@ class DateFunctions {
     private val dateFormat = SimpleDateFormat(SQLITE_DATE, Locale.CANADA)
     private val timeFormatter = SimpleDateFormat(SQLITE_TIME, Locale.CANADA)
     private val dateChecker = SimpleDateFormat(DATE_CHECK, Locale.CANADA)
+    private val displayDateStringWithYear = SimpleDateFormat(DISPLAY_DATE_WITH_YEAR, Locale.CANADA)
     private val displayDateString = SimpleDateFormat(DISPLAY_DATE, Locale.CANADA)
 
     private val fileTimestampFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.CANADA).apply {
@@ -130,6 +131,17 @@ class DateFunctions {
 //        return "$date $time"
 //    }
 
+    fun getDisplayDateWithYear(date: String): String {
+        if (date.isBlank()) return ""
+        return try {
+            displayDateStringWithYear.format(
+                dateChecker.parse(date)!!,
+            )
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     fun getDisplayDate(date: String): String {
         if (date.isBlank()) return ""
         return try {
@@ -140,7 +152,6 @@ class DateFunctions {
             ""
         }
     }
-
     fun get12HourDisplay(time: Calendar): String {
         return SimpleDateFormat("h:mm a", Locale.getDefault()).format(time.time)
     }

@@ -44,13 +44,20 @@ class DateFunctionsTest {
     }
 
     @Test
-    fun getDisplayDate_returnsFormattedDate() {
+    fun getDisplayDate_returnsFormattedDateWithoutYear() {
         val date = "2026-08-04"
         val result = df.getDisplayDate(date)
-        // Format is "EEE dd LLL" -> e.g. "Tue 04 Aug" (depending on Locale)
-        // Locale.CANADA is used in DateFunctions
         assertTrue(result.contains("04"))
         assertTrue(result.contains("Aug") || result.contains("août"))
+    }
+
+    @Test
+    fun getDisplayDateWithYear_returnsFormattedDateWithYear() {
+        val date = "2026-08-04"
+        val result = df.getDisplayDateWithYear(date)
+        assertTrue(result.contains("04"))
+        assertTrue(result.contains("Aug") || result.contains("août"))
+        assertTrue(result.contains("2026"))
     }
 
     @Test

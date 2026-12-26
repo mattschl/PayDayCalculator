@@ -328,7 +328,7 @@ class WorkOrderViewModel(
                     woNumber = wo.woNumber,
                     woAddress = wo.woAddress.ifBlank { wo.woDescription },
                     workDateId = hist.woHistoryWorkDateId,
-                    dateDisplay = wd?.let { df.getDisplayDate(it.wdDate) }
+                    dateDisplay = wd?.let { df.getDisplayDateWithYear(it.wdDate) }
                         ?: "Date #${hist.woHistoryWorkDateId}",
                     note = hist.woHistoryNote ?: "",
                     workSummary = workSummaryStr

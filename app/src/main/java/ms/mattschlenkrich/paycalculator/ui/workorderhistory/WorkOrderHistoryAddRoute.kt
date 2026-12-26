@@ -193,7 +193,7 @@ fun WorkOrderHistoryAddRoute(
                 }
             }
         },
-        displayDate = df.getDisplayDate(workDate.wdDate),
+        displayDate = df.getDisplayDateWithYear(workDate.wdDate),
         displayEmployer = employer.employerName
     )
 }

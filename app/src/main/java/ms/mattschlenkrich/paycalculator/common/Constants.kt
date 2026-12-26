@@ -6,8 +6,8 @@ const val PAY_DB_VERSION = 28
 const val SQLITE_DATE = "yyyy-MM-dd"
 const val SQLITE_TIME = "yyyy-MM-dd HH:mm:ss"
 const val DATE_CHECK = "yyyy-MM-dd"
-
 const val DISPLAY_DATE = "EEE dd LLL"
+const val DISPLAY_DATE_WITH_YEAR = "EEE dd LLL yyyy"
 
 const val TABLE_EMPLOYERS = "employers"
 const val EMPLOYER_ID = "employerId"

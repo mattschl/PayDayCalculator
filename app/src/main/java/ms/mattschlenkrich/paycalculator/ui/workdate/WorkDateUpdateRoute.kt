@@ -405,7 +405,7 @@ fun WorkDateUpdatePageContent(
         onDismissRequest = { showDeleteDateConfirmDialog = false },
         title = stringResource(R.string.confirm_leave),
         message = "${stringResource(R.string.are_you_sure_you_want_to_delete_)} ${
-            df.getDisplayDate(
+            df.getDisplayDateWithYear(
                 workDate.wdDate
             )
         }?",
@@ -436,7 +436,7 @@ fun WorkDateUpdatePageContent(
                         stringResource(
                             R.string.fmt_on_spaces
                         )
-                    }${df.getDisplayDate(history.workDate.wdDate)}",
+                    }${df.getDisplayDateWithYear(history.workDate.wdDate)}",
                     style = MaterialTheme.typography.titleLarge
                 )
                 Button(
@@ -550,7 +550,7 @@ fun WorkDateUpdatePageContent(
     )
 
     WorkDateUpdateScreen(
-        dateText = df.getDisplayDate(curDateString),
+        dateText = df.getDisplayDateWithYear(curDateString),
         onDateClick = {
             df.showDatePicker(context, curDateString) { newDate ->
                 curDateString = newDate
@@ -690,7 +690,7 @@ fun WorkDateUpdatePageContent(
         cutoffDates = cutoffDates,
         selectedCutoffDate = selectedCutoffDate,
         onCutoffDateSelected = { selectedCutoffDate = it },
-        displayDate = { if (it.isBlank()) "" else df.getDisplayDate(it) },
+        displayDate = { if (it.isBlank()) "" else df.getDisplayDateWithYear(it) },
         jobDescriptionCharLimit = settings?.jobDescriptionCharLimit ?: 15,
         minColumnWidth = minColumnWidth
     )

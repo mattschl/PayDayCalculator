@@ -240,7 +240,7 @@ fun WorkDateAddRoute(
     )
 
     WorkDateAddScreen(
-        dateText = if (curDateString.isNotEmpty()) df.getDisplayDate(curDateString) else "",
+        dateText = if (curDateString.isNotEmpty()) df.getDisplayDateWithYear(curDateString) else "",
         onDateClick = {
             df.showDatePicker(context, curDateString.ifEmpty { LocalDate.now().toString() }) {
                 curDateString = it

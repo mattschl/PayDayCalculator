@@ -45,7 +45,7 @@ fun HistoryItem(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = df.getDisplayDate(history.workDate.wdDate),
+                    text = df.getDisplayDateWithYear(history.workDate.wdDate),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold
                 )

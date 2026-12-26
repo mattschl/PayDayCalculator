@@ -64,7 +64,7 @@ fun AddCostHistoryDialog(
                     Button(onClick = onPurchaseDateClick) {
                         Text(
                             "${stringResource(R.string.purchase_date)}: ${
-                                df.getDisplayDate(
+                                df.getDisplayDateWithYear(
                                     purchaseDate
                                 )
                             }"

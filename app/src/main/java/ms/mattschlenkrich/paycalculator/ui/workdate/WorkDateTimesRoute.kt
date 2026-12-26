@@ -252,7 +252,7 @@ fun WorkDateTimesRoute(
     )
 
     WorkDateTimesScreen(
-        infoText = df.getDisplayDate(workDate.wdDate),
+        infoText = df.getDisplayDateWithYear(workDate.wdDate),
         hoursSummaryText = if (history != null) {
             "${nf.displayNumberFromDouble(history!!.woHistoryRegHours)} Reg | " +
                     "${nf.displayNumberFromDouble(history!!.woHistoryOtHours)} OT | " +

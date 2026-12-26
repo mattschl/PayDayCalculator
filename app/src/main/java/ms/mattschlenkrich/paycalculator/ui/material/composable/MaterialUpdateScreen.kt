@@ -189,7 +189,7 @@ fun MaterialUpdateScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = df.getDisplayDate(history.mehPurchaseDate),
+                                        text = df.getDisplayDateWithYear(history.mehPurchaseDate),
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = FontWeight.Medium
                                     )

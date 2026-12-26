@@ -229,7 +229,7 @@ fun WorkOrderHistoryUpdateRoute(
     }
 
     WorkOrderHistoryUpdateScreen(
-        workDateDisplay = df.getDisplayDate(workDate.wdDate),
+        workDateDisplay = df.getDisplayDateWithYear(workDate.wdDate),
         employerName = employer.employerName,
         workOrderNumber = workOrderNumber,
         onWorkOrderNumberChange = { workOrderNumber = it },

@@ -257,7 +257,7 @@ fun TimeSheetRoute(
                 )
                 Text(
                     "Are you sure you want to delete the pay period ending on ${
-                        df.getDisplayDate(
+                        df.getDisplayDateWithYear(
                             selectedCutOffDate
                         )
                     }? This will not delete the work dates themselves, but they will no longer be grouped under this cutoff."
@@ -309,7 +309,9 @@ fun TimeSheetRoute(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.choose_option_for) + df.getDisplayDate(workDate.wdDate),
+                    text = stringResource(R.string.choose_option_for) + df.getDisplayDateWithYear(
+                        workDate.wdDate
+                    ),
                     style = MaterialTheme.typography.titleLarge
                 )
                 Row(
@@ -348,7 +350,7 @@ fun TimeSheetRoute(
                     .padding(16.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.are_you_sure_you_want_to_delete) + df.getDisplayDate(
+                    text = stringResource(R.string.are_you_sure_you_want_to_delete) + df.getDisplayDateWithYear(
                         workDate.wdDate
                     ),
                     style = MaterialTheme.typography.titleLarge
@@ -429,7 +431,7 @@ fun TimeSheetRoute(
             onDeleteCutoffClick = {
                 showDeletePayPeriodConfirmDialog = true
             },
-            displayDate = { if (it.isBlank()) "" else df.getDisplayDate(it) }
+            displayDate = { if (it.isBlank()) "" else df.getDisplayDateWithYear(it) }
         )
 
         Scaffold(

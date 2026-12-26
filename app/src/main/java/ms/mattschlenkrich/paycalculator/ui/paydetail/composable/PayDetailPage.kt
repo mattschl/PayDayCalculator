@@ -111,7 +111,7 @@ fun PayDetailPage(
             taxes = payCalculations.getTaxList()
 
             val payDay = try {
-                df.getDisplayDate(
+                df.getDisplayDateWithYear(
                     LocalDate.parse(cutoffDate)
                         .plusDays(employer.cutoffDaysBefore.toLong())
                         .toString()
